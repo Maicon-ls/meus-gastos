@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5b3cc4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Meus Gastos">
+  <title>Meus Gastos</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Tela de bloqueio (PIN) -->
+  <div id="lock" class="lock hidden" role="dialog" aria-label="Desbloquear">
+    <div class="lock-box">
+      <div class="lock-logo">💰</div>
+      <h1>Meus Gastos</h1>
+      <p id="lockMsg">Digite seu PIN</p>
+      <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+      <div class="keypad" id="keypad"></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <button class="icon-btn" id="prevMonth" aria-label="Mês anterior">‹</button>
+    <div class="month" id="monthLabel">—</div>
+    <button class="icon-btn" id="nextMonth" aria-label="Próximo mês">›</button>
+  </header>
+
+  <main>
+    <!-- INÍCIO -->
+    <section id="view-home" class="view active">
+      <div class="card balance">
+        <div class="label">Saldo do mês</div>
+        <div class="big" id="sumSaldo">R$ 0,00</div>
+        <div class="row2">
+          <div><div class="label">Entradas</div><div class="in" id="sumIn">R$ 0,00</div></div>
+          <div><div class="label">Saídas</div><div class="out" id="sumOut">R$ 0,00</div></div>
+        </div>
+        <div class="bar"><div id="usedBar"></div></div>
+        <div class="hint" id="usedHint"></div>
+      </div>
+
+      <div class="grid3">
+        <div class="card mini"><div class="label">💳 Cartão</div><div id="sumCard">R$ 0,00</div></div>
+        <div class="card mini"><div class="label">🧾 Faturas</div><div id="sumBills">R$ 0,00</div></div>
+        <div class="card mini"><div class="label">⚡ Pix/Dinheiro</div><div id="sumOther">R$ 0,00</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card mini"><div class="label">📌 Despesas fixas</div><div id="sumFixed">R$ 0,00</div></div>
+        <div class="card mini"><div class="label">👥 A receber de terceiros</div><div id="sumThird">R$ 0,00</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Onde estou gastando</h2>
+        <div class="donut-wrap">
+          <svg id="donut" viewBox="0 0 42 42" class="donut" role="img" aria-label="Gráfico de gastos por tag"></svg>
+          <div class="donut-center"><div class="label">Total</div><div id="donutTotal">R$ 0,00</div></div>
+        </div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+
+      <div class="card">
+        <div class="h2row"><h2>Últimos lançamentos</h2><button class="link" data-go="list">Ver todos</button></div>
+        <ul class="tx-list" id="recentList"></ul>
+      </div>
+    </section>
+
+    <!-- LANÇAMENTOS -->
+    <section id="view-list" class="view">
+      <div class="filters">
+        <input type="search" id="search" placeholder="Buscar descrição ou empresa">
+        <div class="chips scroll" id="filterType">
+          <button class="chip active" data-v="">Todos</button>
+          <button class="chip" data-v="receita">Receitas</button>
+          <button class="chip" data-v="despesa">Despesas</button>
+          <button class="chip" data-v="cartao">Cartão</button>
+          <button class="chip" data-v="fatura">Faturas</button>
+          <button class="chip" data-v="fixa">Fixas</button>
+        </div>
+        <select id="filterTag"><option value="">Todas as tags</option></select>
+      </div>
+      <div class="list-total" id="listTotal"></div>
+      <ul class="tx-list" id="fullList"></ul>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h2>Tags</h2>
+        <p class="hint">Toque para renomear ou trocar a cor. Tags em uso não são apagadas dos lançamentos.</p>
+        <h3>Despesas</h3>
+        <ul class="tag-edit" id="tagsDespesa"></ul>
+        <h3>Receitas</h3>
+        <ul class="tag-edit" id="tagsReceita"></ul>
+        <div class="add-tag">
+          <input id="newTagName" placeholder="Nova tag (ex.: Pet)" maxlength="24">
+          <select id="newTagType"><option value="despesa">Despesa</option><option value="receita">Receita</option></select>
+          <button class="btn small" id="addTag">Adicionar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Despesas fixas</h2>
+        <p class="hint">Copia as despesas marcadas como fixas do mês anterior para o mês exibido (aluguel, escola, internet…).</p>
+        <button class="btn" id="copyFixed">Copiar fixas do mês anterior</button>
+      </div>
+
+      <div class="card">
+        <h2>Excel e backup</h2>
+        <button class="btn" id="exportCsv">📊 Exportar para Excel (todos)</button>
+        <button class="btn ghost" id="exportCsvMonth">Exportar só o mês exibido</button>
+        <button class="btn ghost" id="backup">💾 Salvar backup</button>
+        <label class="btn ghost file">📂 Restaurar backup<input type="file" id="restore" accept="application/json,.json"></label>
+      </div>
+
+      <div class="card">
+        <h2>Segurança</h2>
+        <p class="hint">Os dados ficam só neste celular. O PIN impede que outra pessoa abra o app no seu aparelho.</p>
+        <button class="btn" id="pinBtn">Definir PIN</button>
+        <button class="btn ghost hidden" id="pinRemove">Remover PIN</button>
+        <button class="btn ghost hidden" id="lockNow">Bloquear agora</button>
+      </div>
+
+      <div class="card">
+        <h2>Zona de perigo</h2>
+        <button class="btn danger" id="wipe">Apagar todos os dados</button>
+      </div>
+      <p class="version">Meus Gastos · v1.0</p>
+    </section>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Novo lançamento">+</button>
+
+  <nav class="tabbar">
+    <button data-go="home" class="active"><span>🏠</span>Início</button>
+    <button data-go="list"><span>📋</span>Lançamentos</button>
+    <button data-go="settings"><span>⚙️</span>Ajustes</button>
+  </nav>
+
+  <!-- Formulário (bottom sheet) -->
+  <div class="sheet-bg hidden" id="sheetBg"></div>
+  <form class="sheet hidden" id="sheet" autocomplete="off">
+    <div class="sheet-grip"></div>
+    <div class="seg" id="segType">
+      <button type="button" data-v="despesa" class="active">Despesa</button>
+      <button type="button" data-v="receita">Receita</button>
+    </div>
+    <label class="amount">
+      <span>R$</span>
+      <input id="fAmount" inputmode="numeric" placeholder="0,00" required>
+    </label>
+    <input id="fDesc" placeholder="Descrição (ex.: Remédio, Salário)" maxlength="60">
+    <div class="field-label">Tag</div>
+    <div class="chips wrap" id="fTags"></div>
+    <div id="payBox">
+      <div class="field-label">Pagamento</div>
+      <div class="chips wrap" id="fPay">
+        <button type="button" class="chip" data-v="cartao">💳 Cartão</button>
+        <button type="button" class="chip" data-v="fatura">🧾 Fatura externa</button>
+        <button type="button" class="chip" data-v="pix">⚡ Pix/Débito</button>
+        <button type="button" class="chip" data-v="dinheiro">💵 Dinheiro</button>
+      </div>
+    </div>
+    <div class="row-fields">
+      <input id="fCompany" placeholder="Empresa (opcional)" maxlength="40" list="companies">
+      <input id="fDate" type="date" required>
+    </div>
+    <datalist id="companies"></datalist>
+    <input id="fThird" class="hidden" placeholder="Quem usou o cartão? (opcional)" maxlength="40">
+    <label class="toggle"><input type="checkbox" id="fFixed"><span id="fixedLabel">Despesa fixa (repete todo mês)</span></label>
+    <div class="sheet-actions">
+      <button type="button" class="btn danger ghost hidden" id="fDelete">Excluir</button>
+      <button type="submit" class="btn">Salvar</button>
+    </div>
+  </form>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

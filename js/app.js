@@ -1,0 +1,410 @@
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const money = (cents) => BRL.format((cents || 0) / 100);
+  const PAY = { cartao: '💳 Cartão', fatura: '🧾 Fatura', pix: '⚡ Pix/Débito', dinheiro: '💵 Dinheiro' };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const state = {
+    month: monthKey(new Date()),
+    view: 'home',
+    tx: [],
+    tags: [],
+    settings: {},
+    filter: { kind: '', tag: '', q: '' },
+    form: null,
+  };
+
+  function monthKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function todayStr() { const d = new Date(); return monthKey(d) + '-' + String(d.getDate()).padStart(2, '0'); }
+  function shiftMonth(key, delta) { const [y, m] = key.split('-').map(Number); return monthKey(new Date(y, m - 1 + delta, 1)); }
+  function monthLabel(key) { const [y, m] = key.split('-').map(Number); const s = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function tagById(id) { return state.tags.find((t) => t.id === id) || { id, name: id || 'Sem tag', color: '#9ca3af', type: 'despesa' }; }
+  function monthTx() { return state.tx.filter((t) => t.date.slice(0, 7) === state.month); }
+
+  function toast(msg) {
+    const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+  }
+
+  async function reload() {
+    state.tx = await Store.listTransactions();
+    state.tags = await Store.listTags();
+    state.settings = await Store.getSettings();
+    render();
+  }
+
+  /* ---------------- Render ---------------- */
+  function render() {
+    $('#monthLabel').textContent = monthLabel(state.month);
+    renderHome();
+    renderList();
+    renderSettings();
+  }
+
+  function sum(list) { return list.reduce((a, t) => a + t.amount, 0); }
+
+  function renderHome() {
+    const list = monthTx();
+    const ins = list.filter((t) => t.type === 'receita');
+    const outs = list.filter((t) => t.type === 'despesa');
+    const tIn = sum(ins), tOut = sum(outs), saldo = tIn - tOut;
+    $('#sumIn').textContent = money(tIn);
+    $('#sumOut').textContent = money(tOut);
+    $('#sumSaldo').textContent = money(saldo);
+    const pct = tIn ? Math.min(100, Math.round((tOut / tIn) * 100)) : (tOut ? 100 : 0);
+    $('#usedBar').style.width = pct + '%';
+    $('#usedHint').textContent = tIn ? `Você já usou ${Math.round((tOut / tIn) * 100)}% das entradas do mês` : (tOut ? 'Nenhuma entrada lançada neste mês' : 'Toque no + para fazer o primeiro lançamento');
+    $('#sumCard').textContent = money(sum(outs.filter((t) => t.payment === 'cartao')));
+    $('#sumBills').textContent = money(sum(outs.filter((t) => t.payment === 'fatura')));
+    $('#sumOther').textContent = money(sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')));
+    $('#sumFixed').textContent = money(sum(outs.filter((t) => t.fixed)));
+    $('#sumThird').textContent = money(sum(outs.filter((t) => t.tag === 'terceiros')));
+
+    // Rosca por tag
+    const byTag = {};
+    outs.forEach((t) => { byTag[t.tag] = (byTag[t.tag] || 0) + t.amount; });
+    const rows = Object.entries(byTag).map(([id, v]) => ({ tag: tagById(id), v })).sort((a, b) => b.v - a.v);
+    const svg = $('#donut');
+    const R = 15.915; // circunferência = 100
+    let html = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="var(--line)" stroke-width="6"></circle>`;
+    let acc = 0;
+    rows.forEach((r) => {
+      const p = (r.v / tOut) * 100;
+      const gap = rows.length > 1 ? 0.6 : 0;
+      html += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${r.tag.color}" stroke-width="6" stroke-dasharray="${Math.max(p - gap, 0.1)} ${100 - Math.max(p - gap, 0.1)}" stroke-dashoffset="${-acc}"></circle>`;
+      acc += p;
+    });
+    svg.innerHTML = html;
+    $('#donutTotal').textContent = money(tOut);
+    $('#legend').innerHTML = rows.length
+      ? rows.map((r) => `<li data-tag="${esc(r.tag.id)}"><span class="dot" style="background:${r.tag.color}"></span><span class="name">${esc(r.tag.name)}</span><span class="pct">${Math.round((r.v / tOut) * 100)}%</span><span class="val">${money(r.v)}</span></li>`).join('')
+      : '<li class="empty">Nenhuma despesa neste mês</li>';
+
+    const recent = list.slice().sort(sortTx).slice(0, 5);
+    $('#recentList').innerHTML = recent.length ? recent.map(txHtml).join('') : '<li class="empty">Sem lançamentos neste mês</li>';
+  }
+
+  function sortTx(a, b) { return b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''); }
+
+  function txHtml(t) {
+    const tag = tagById(t.tag);
+    const sub = [tag.name, t.type === 'despesa' ? PAY[t.payment] : null, t.company, t.third ? 'Usado por ' + t.third : null].filter(Boolean).map(esc).join(' · ');
+    const title = esc(t.description || t.company || tag.name);
+    return `<li class="tx" data-id="${t.id}">
+      <div class="ico" style="background:${tag.color}">${esc(tag.name.charAt(0).toUpperCase())}</div>
+      <div class="info"><div class="t1">${title}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
+      <div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>
+    </li>`;
+  }
+
+  function filteredList() {
+    const f = state.filter, q = f.q.trim().toLowerCase();
+    return monthTx().filter((t) => {
+      if (f.kind === 'receita' || f.kind === 'despesa') { if (t.type !== f.kind) return false; }
+      else if (f.kind === 'cartao' || f.kind === 'fatura') { if (t.type !== 'despesa' || t.payment !== f.kind) return false; }
+      else if (f.kind === 'fixa') { if (!t.fixed) return false; }
+      if (f.tag && t.tag !== f.tag) return false;
+      if (q && !((t.description || '') + ' ' + (t.company || '') + ' ' + (t.third || '')).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort(sortTx);
+  }
+
+  function renderList() {
+    const sel = $('#filterTag'), cur = state.filter.tag;
+    sel.innerHTML = '<option value="">Todas as tags</option>' + state.tags.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+    sel.value = cur;
+    const list = filteredList();
+    const tin = sum(list.filter((t) => t.type === 'receita')), tout = sum(list.filter((t) => t.type === 'despesa'));
+    $('#listTotal').textContent = `${list.length} lançamento(s) · Entradas ${money(tin)} · Saídas ${money(tout)}`;
+    let html = '', lastDay = '';
+    list.forEach((t) => {
+      if (t.date !== lastDay) {
+        lastDay = t.date;
+        const [y, m, d] = t.date.split('-').map(Number);
+        html += `<li class="day">${new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'short' })}</li>`;
+      }
+      html += txHtml(t);
+    });
+    $('#fullList').innerHTML = html || '<li class="empty">Nada encontrado</li>';
+  }
+
+  function renderSettings() {
+    ['despesa', 'receita'].forEach((type) => {
+      const el = type === 'despesa' ? $('#tagsDespesa') : $('#tagsReceita');
+      el.innerHTML = state.tags.filter((t) => t.type === type).map((t) =>
+        `<li data-id="${esc(t.id)}"><input type="color" value="${t.color}" aria-label="Cor"><button class="nm">${esc(t.name)}</button><button class="rm" aria-label="Remover">×</button></li>`).join('');
+    });
+    const hasPin = !!state.settings.pinHash;
+    $('#pinBtn').textContent = hasPin ? 'Trocar PIN' : 'Definir PIN';
+    $('#pinRemove').classList.toggle('hidden', !hasPin);
+    $('#lockNow').classList.toggle('hidden', !hasPin);
+  }
+
+  /* ---------------- Navegação ---------------- */
+  function go(view) {
+    state.view = view;
+    $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
+    $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.go === view));
+    $('#fab').classList.toggle('hidden', view === 'settings');
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go);
+  });
+  $('#prevMonth').onclick = () => { state.month = shiftMonth(state.month, -1); render(); };
+  $('#nextMonth').onclick = () => { state.month = shiftMonth(state.month, 1); render(); };
+
+  // deslizar para trocar de mês
+  let tsx = null;
+  $('main').addEventListener('touchstart', (e) => { tsx = e.touches[0].clientX; }, { passive: true });
+  $('main').addEventListener('touchend', (e) => {
+    if (tsx == null || state.view === 'settings') return;
+    const dx = e.changedTouches[0].clientX - tsx; tsx = null;
+    if (Math.abs(dx) > 80 && !e.target.closest('.chips')) { state.month = shiftMonth(state.month, dx < 0 ? 1 : -1); render(); }
+  });
+
+  /* ---------------- Formulário ---------------- */
+  function parseAmount(str) { const digits = String(str).replace(/\D/g, ''); return digits ? parseInt(digits, 10) : 0; }
+  function fmtAmount(cents) { return (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  $('#fAmount').addEventListener('input', (e) => {
+    const c = parseAmount(e.target.value);
+    e.target.value = c ? fmtAmount(c) : '';
+  });
+
+  function openForm(tx) {
+    const defDate = state.month === monthKey(new Date()) ? todayStr() : state.month + '-01';
+    state.form = tx ? Object.assign({}, tx) : { id: null, type: 'despesa', amount: 0, description: '', tag: '', payment: 'cartao', company: '', third: '', date: defDate, fixed: false };
+    const f = state.form;
+    $('#fAmount').value = f.amount ? fmtAmount(f.amount) : '';
+    $('#fDesc').value = f.description || '';
+    $('#fCompany').value = f.company || '';
+    $('#fThird').value = f.third || '';
+    $('#fDate').value = f.date;
+    $('#fFixed').checked = !!f.fixed;
+    $('#fDelete').classList.toggle('hidden', !f.id);
+    $('#companies').innerHTML = Array.from(new Set(state.tx.map((t) => t.company).filter(Boolean))).sort().map((c) => `<option value="${esc(c)}">`).join('');
+    syncForm();
+    $('#sheetBg').classList.remove('hidden'); $('#sheet').classList.remove('hidden');
+    if (!f.id) setTimeout(() => $('#fAmount').focus(), 250);
+  }
+  function closeForm() { $('#sheetBg').classList.add('hidden'); $('#sheet').classList.add('hidden'); state.form = null; }
+
+  function syncForm() {
+    const f = state.form;
+    $$('#segType button').forEach((b) => b.classList.toggle('active', b.dataset.v === f.type));
+    const tags = state.tags.filter((t) => t.type === f.type);
+    if (!tags.find((t) => t.id === f.tag)) f.tag = tags[0] ? tags[0].id : '';
+    $('#fTags').innerHTML = tags.map((t) => `<button type="button" class="chip ${t.id === f.tag ? 'active' : ''}" data-v="${esc(t.id)}"><span class="sw" style="background:${t.color}"></span>${esc(t.name)}</button>`).join('');
+    $('#payBox').classList.toggle('hidden', f.type !== 'despesa');
+    $$('#fPay .chip').forEach((b) => b.classList.toggle('active', b.dataset.v === f.payment));
+    $('#fThird').classList.toggle('hidden', !(f.type === 'despesa' && f.tag === 'terceiros'));
+    $('#fixedLabel').textContent = f.type === 'despesa' ? 'Despesa fixa (repete todo mês)' : 'Entrada fixa (repete todo mês)';
+    $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio, Conta de luz)' : 'Descrição (ex.: Salário, Freelance)';
+  }
+
+  $('#segType').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.form.type = b.dataset.v; syncForm(); };
+  $('#fTags').onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b) return; state.form.tag = b.dataset.v;
+    if (b.dataset.v === 'contas' && state.form.payment === 'cartao') state.form.payment = 'fatura';
+    syncForm();
+  };
+  $('#fPay').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; state.form.payment = b.dataset.v; syncForm(); };
+  $('#fab').onclick = () => openForm(null);
+  $('#sheetBg').onclick = closeForm;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.form) closeForm(); });
+
+  $('#sheet').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = state.form;
+    f.amount = parseAmount($('#fAmount').value);
+    if (!f.amount) { toast('Informe o valor'); $('#fAmount').focus(); return; }
+    f.description = $('#fDesc').value.trim();
+    f.company = $('#fCompany').value.trim();
+    f.third = f.tag === 'terceiros' ? $('#fThird').value.trim() : '';
+    f.date = $('#fDate').value || todayStr();
+    f.fixed = $('#fFixed').checked;
+    if (f.type === 'receita') f.payment = '';
+    else if (!f.payment) f.payment = 'cartao';
+    const isNew = !f.id;
+    if (isNew) { f.id = Store.uid(); f.createdAt = new Date().toISOString(); }
+    await Store.saveTransaction(f);
+    closeForm();
+    state.month = f.date.slice(0, 7);
+    await reload();
+    toast(isNew ? 'Lançamento salvo ✓' : 'Lançamento atualizado ✓');
+  });
+
+  $('#fDelete').onclick = async () => {
+    if (!state.form || !state.form.id) return;
+    if (!confirm('Excluir este lançamento?')) return;
+    await Store.deleteTransaction(state.form.id);
+    closeForm(); await reload(); toast('Lançamento excluído');
+  };
+
+  document.addEventListener('click', (e) => {
+    const li = e.target.closest('.tx[data-id]');
+    if (li) { const t = state.tx.find((x) => x.id === li.dataset.id); if (t) openForm(t); }
+    const lg = e.target.closest('#legend li[data-tag]');
+    if (lg) { state.filter.tag = lg.dataset.tag; state.filter.kind = ''; $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c.dataset.v === '')); renderList(); go('list'); }
+  });
+
+  /* ---------------- Filtros ---------------- */
+  $('#filterType').onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    state.filter.kind = b.dataset.v;
+    $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c === b));
+    renderList();
+  };
+  $('#filterTag').onchange = (e) => { state.filter.tag = e.target.value; renderList(); };
+  $('#search').oninput = (e) => { state.filter.q = e.target.value; renderList(); };
+
+  /* ---------------- Tags ---------------- */
+  const PALETTE = ['#f59e0b', '#ef4444', '#3b82f6', '#a855f7', '#06b6d4', '#10b981', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#eab308'];
+  $('#view-settings').addEventListener('change', async (e) => {
+    if (e.target.type !== 'color') return;
+    const id = e.target.closest('li').dataset.id;
+    const t = state.tags.find((x) => x.id === id); t.color = e.target.value;
+    await Store.saveTags(state.tags); render();
+  });
+  $('#view-settings').addEventListener('click', async (e) => {
+    const li = e.target.closest('.tag-edit li'); if (!li) return;
+    const t = state.tags.find((x) => x.id === li.dataset.id); if (!t) return;
+    if (e.target.classList.contains('nm')) {
+      const n = prompt('Novo nome da tag:', t.name);
+      if (n && n.trim()) { t.name = n.trim().slice(0, 24); await Store.saveTags(state.tags); render(); }
+    } else if (e.target.classList.contains('rm')) {
+      const used = state.tx.filter((x) => x.tag === t.id).length;
+      if (state.tags.filter((x) => x.type === t.type).length <= 1) { toast('Mantenha ao menos uma tag'); return; }
+      if (!confirm(used ? `A tag "${t.name}" está em ${used} lançamento(s). Remover mesmo assim? Eles ficarão como "${t.name}" no histórico.` : `Remover a tag "${t.name}"?`)) return;
+      state.tags = state.tags.filter((x) => x.id !== t.id);
+      // mantém o nome/cor no histórico guardando a tag como "arquivada"
+      if (used) state.tags.push(Object.assign({}, t, { archived: true, type: t.type + '-arquivada' }));
+      await Store.saveTags(state.tags); render();
+    }
+  });
+  $('#addTag').onclick = async () => {
+    const name = $('#newTagName').value.trim(); if (!name) { toast('Digite o nome da tag'); return; }
+    const type = $('#newTagType').value;
+    const id = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') + '-' + Math.random().toString(36).slice(2, 5);
+    state.tags.push({ id, name: name.slice(0, 24), type, color: PALETTE[state.tags.length % PALETTE.length] });
+    await Store.saveTags(state.tags); $('#newTagName').value = ''; render(); toast('Tag criada ✓');
+  };
+
+  /* ---------------- Fixas ---------------- */
+  $('#copyFixed').onclick = async () => {
+    const prev = shiftMonth(state.month, -1);
+    const fixed = state.tx.filter((t) => t.fixed && t.date.slice(0, 7) === prev);
+    if (!fixed.length) { toast('Nenhuma fixa em ' + monthLabel(prev)); return; }
+    const existing = monthTx();
+    const [y, m] = state.month.split('-').map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    const copies = fixed.filter((t) => !existing.some((x) => x.fixed && x.tag === t.tag && x.description === t.description && x.type === t.type))
+      .map((t) => Object.assign({}, t, { id: Store.uid(), createdAt: new Date().toISOString(), date: state.month + '-' + String(Math.min(Number(t.date.slice(8)), lastDay)).padStart(2, '0') }));
+    if (!copies.length) { toast('As fixas já estão neste mês'); return; }
+    await Store.saveMany(copies); await reload(); toast(copies.length + ' fixa(s) copiada(s) ✓ Confira os valores');
+    go('list');
+  };
+
+  /* ---------------- Excel / backup ---------------- */
+  function download(name, content, type) {
+    const blob = new Blob([content], { type });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function csv(list) {
+    const cell = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const head = ['Data', 'Tipo', 'Descrição', 'Tag', 'Pagamento', 'Empresa', 'Terceiro', 'Fixa', 'Valor'];
+    const rows = list.slice().sort((a, b) => a.date.localeCompare(b.date)).map((t) => {
+      const [y, m, d] = t.date.split('-');
+      return [`${d}/${m}/${y}`, t.type === 'receita' ? 'Receita' : 'Despesa', t.description, tagById(t.tag).name,
+        t.type === 'despesa' ? (PAY[t.payment] || '').replace(/^\S+\s/, '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não',
+        ((t.type === 'despesa' ? -1 : 1) * t.amount / 100).toFixed(2).replace('.', ',')];
+    });
+    return '﻿' + [head].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');
+  }
+  $('#exportCsv').onclick = () => { if (!state.tx.length) return toast('Nada para exportar'); download('meus-gastos.csv', csv(state.tx), 'text/csv;charset=utf-8'); };
+  $('#exportCsvMonth').onclick = () => { const l = monthTx(); if (!l.length) return toast('Nada neste mês'); download('meus-gastos-' + state.month + '.csv', csv(l), 'text/csv;charset=utf-8'); };
+  $('#backup').onclick = async () => {
+    const data = await Store.exportAll(); delete data.settings;
+    download('backup-meus-gastos-' + todayStr() + '.json', JSON.stringify(data, null, 1), 'application/json');
+  };
+  $('#restore').onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!confirm(`Restaurar ${data.transactions.length} lançamento(s)? Os dados atuais serão substituídos.`)) return;
+      await Store.importAll(data); await reload(); toast('Backup restaurado ✓');
+    } catch (err) { toast('Arquivo de backup inválido'); }
+    e.target.value = '';
+  };
+  $('#wipe').onclick = async () => {
+    if (!confirm('Apagar TODOS os lançamentos e tags deste aparelho? Faça um backup antes.')) return;
+    if (prompt('Para confirmar, digite APAGAR') !== 'APAGAR') return;
+    await Store.wipe(); await reload(); toast('Dados apagados');
+  };
+
+  /* ---------------- PIN ---------------- */
+  async function hash(pin, salt) {
+    const data = new TextEncoder().encode(salt + ':' + pin);
+    if (crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 0; for (const b of data) h = (h * 31 + b) | 0; return 'x' + h; // fallback (http local)
+  }
+
+  let pinBuf = '', pinMode = null, pinFirst = '';
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'cancel', '0', 'del'];
+  $('#keypad').innerHTML = keys.map((k) => `<button type="button" data-k="${k}" class="${k.length > 1 ? 'ghost' : ''}">${k === 'del' ? '⌫' : k === 'cancel' ? 'Cancelar' : k}</button>`).join('');
+  function dots() { $$('#pinDots span').forEach((s, i) => s.classList.toggle('on', i < pinBuf.length)); }
+  function showLock(mode) {
+    pinMode = mode; pinBuf = ''; pinFirst = ''; dots();
+    $('#lockMsg').textContent = mode === 'unlock' ? 'Digite seu PIN' : 'Crie um PIN de 4 dígitos';
+    $('[data-k=cancel]').style.visibility = mode === 'unlock' ? 'hidden' : 'visible';
+    $('#lock').classList.remove('hidden');
+  }
+  function shake(msg) { $('#lockMsg').textContent = msg; const d = $('#pinDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); pinBuf = ''; dots(); }
+  $('#keypad').onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.dataset.k;
+    if (k === 'del') { pinBuf = pinBuf.slice(0, -1); dots(); return; }
+    if (k === 'cancel') { $('#lock').classList.add('hidden'); return; }
+    if (pinBuf.length >= 4) return;
+    pinBuf += k; dots();
+    if (pinBuf.length < 4) return;
+    await new Promise((r) => setTimeout(r, 120));
+    if (pinMode === 'unlock') {
+      if (await hash(pinBuf, state.settings.pinSalt) === state.settings.pinHash) { $('#lock').classList.add('hidden'); sessionStorage.setItem('mg.unlocked', '1'); }
+      else shake('PIN incorreto, tente de novo');
+    } else if (!pinFirst) { pinFirst = pinBuf; pinBuf = ''; dots(); $('#lockMsg').textContent = 'Confirme o PIN'; }
+    else if (pinFirst !== pinBuf) { pinFirst = ''; shake('Os PINs não conferem. Crie novamente'); }
+    else {
+      const salt = Store.uid();
+      state.settings.pinSalt = salt; state.settings.pinHash = await hash(pinBuf, salt);
+      await Store.saveSettings(state.settings); sessionStorage.setItem('mg.unlocked', '1');
+      $('#lock').classList.add('hidden'); renderSettings(); toast('PIN definido ✓');
+    }
+  };
+  $('#pinBtn').onclick = () => showLock('set');
+  $('#pinRemove').onclick = async () => {
+    if (!confirm('Remover o PIN? O app abrirá sem pedir senha.')) return;
+    delete state.settings.pinHash; delete state.settings.pinSalt; await Store.saveSettings(state.settings); renderSettings(); toast('PIN removido');
+  };
+  $('#lockNow').onclick = () => { sessionStorage.removeItem('mg.unlocked'); showLock('unlock'); };
+  // bloqueia de novo depois de 5 min em segundo plano
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (state.settings.pinHash && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) { sessionStorage.removeItem('mg.unlocked'); showLock('unlock'); }
+  });
+
+  /* ---------------- Início ---------------- */
+  reload().then(() => {
+    if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
+  });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

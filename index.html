@@ -56,6 +56,15 @@
         <div class="card mini"><div class="label">👥 A receber de terceiros</div><div id="sumThird">R$ 0,00</div></div>
       </div>
 
+      <div class="card" id="dueCard">
+        <div class="h2row"><h2>Contas a pagar</h2><div class="due-total" id="dueTotal"></div></div>
+        <ul class="tx-list" id="dueList"></ul>
+        <div class="due-actions" id="dueActions">
+          <button class="btn ghost" id="remindCal">📅 Lembrete na agenda</button>
+          <button class="btn ghost" id="remindWa">💬 Enviar no WhatsApp</button>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Onde estou gastando</h2>
         <div class="donut-wrap">
@@ -82,6 +91,7 @@
           <button class="chip" data-v="cartao">Cartão</button>
           <button class="chip" data-v="fatura">Faturas</button>
           <button class="chip" data-v="fixa">Fixas</button>
+          <button class="chip" data-v="apagar">A pagar</button>
         </div>
         <select id="filterTag"><option value="">Todas as tags</option></select>
       </div>
@@ -130,7 +140,7 @@
         <h2>Zona de perigo</h2>
         <button class="btn danger" id="wipe">Apagar todos os dados</button>
       </div>
-      <p class="version">Meus Gastos · v1.2</p>
+      <p class="version">Meus Gastos · v1.3</p>
     </section>
   </main>
 
@@ -156,16 +166,23 @@
       <input id="fAmount" inputmode="numeric" placeholder="0,00" required>
     </label>
     <input id="fDesc" placeholder="Descrição (ex.: Remédio, Salário)" maxlength="60">
-    <div class="field-label">Tag</div>
-    <div class="chips wrap" id="fTags"></div>
-    <div id="payBox">
-      <div class="field-label">Pagamento</div>
-      <div class="chips wrap" id="fPay">
-        <button type="button" class="chip" data-v="cartao">💳 Cartão</button>
-        <button type="button" class="chip" data-v="fatura">🧾 Fatura externa</button>
-        <button type="button" class="chip" data-v="pix">⚡ Pix/Débito</button>
-        <button type="button" class="chip" data-v="dinheiro">💵 Dinheiro</button>
-      </div>
+    <div class="row-fields two">
+      <label class="pick"><span>Tag</span>
+        <span class="pick-in"><i class="sw" id="fTagDot"></i><select id="fTag"></select></span>
+      </label>
+      <label class="pick" id="payBox"><span>Pagamento</span>
+        <span class="pick-in"><select id="fPay">
+          <option value="cartao">💳 Cartão</option>
+          <option value="fatura">🧾 Fatura externa (água, luz…)</option>
+          <option value="pix">⚡ Pix/Débito</option>
+          <option value="dinheiro">💵 Dinheiro</option>
+        </select></span>
+      </label>
+    </div>
+    <div class="newtag hidden" id="newTagBox">
+      <input id="fNewTag" placeholder="Nome da nova tag" maxlength="24">
+      <button type="button" class="btn small" id="fNewTagOk">Criar</button>
+      <button type="button" class="btn small ghost" id="fNewTagCancel">✕</button>
     </div>
     <div class="row-fields">
       <input id="fCompany" placeholder="Empresa (opcional)" maxlength="40" list="companies">
@@ -182,6 +199,7 @@
       <div class="inst-hint" id="instHint">À vista</div>
     </div>
     <input id="fThird" class="hidden" placeholder="Quem usou o cartão? (opcional)" maxlength="40">
+    <label class="toggle" id="paidBox"><input type="checkbox" id="fPaid"><span>Já está pago</span></label>
     <label class="toggle"><input type="checkbox" id="fFixed"><span id="fixedLabel">Despesa fixa (repete todo mês)</span></label>
     <div class="sheet-actions">
       <button type="button" class="btn danger ghost hidden" id="fDelete">Excluir</button>

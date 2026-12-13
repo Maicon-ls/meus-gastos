@@ -21,6 +21,7 @@
   function todayStr() { const d = new Date(); return monthKey(d) + '-' + String(d.getDate()).padStart(2, '0'); }
   function shiftMonth(key, delta) { const [y, m] = key.split('-').map(Number); return monthKey(new Date(y, m - 1 + delta, 1)); }
   function monthLabel(key) { const [y, m] = key.split('-').map(Number); const s = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function isPaid(t) { return t.type !== 'despesa' || (t.paid !== undefined ? !!t.paid : !(t.payment === 'fatura' || t.fixed)); }
   function tagById(id) { return state.tags.find((t) => t.id === id) || { id, name: id || 'Sem tag', color: '#9ca3af', type: 'despesa' }; }
   function monthTx() { return state.tx.filter((t) => t.date.slice(0, 7) === state.month); }
 
@@ -85,6 +86,11 @@
       ? rows.map((r) => `<li data-tag="${esc(r.tag.id)}"><span class="dot" style="background:${r.tag.color}"></span><span class="name">${esc(r.tag.name)}</span><span class="pct">${Math.round((r.v / tOut) * 100)}%</span><span class="val">${money(r.v)}</span></li>`).join('')
       : '<li class="empty">Nenhuma despesa neste mês</li>';
 
+    const due = outs.filter((t) => !isPaid(t)).sort((a, b) => a.date.localeCompare(b.date));
+    $('#dueTotal').textContent = due.length ? money(sum(due)) : '';
+    $('#dueList').innerHTML = due.length ? due.map(txHtml).join('') : '<li class="empty">Tudo pago neste mês ✓</li>';
+    $('#dueActions').classList.toggle('hidden', !due.length);
+
     const recent = list.slice().sort(sortTx).slice(0, 5);
     $('#recentList').innerHTML = recent.length ? recent.map(txHtml).join('') : '<li class="empty">Sem lançamentos neste mês</li>';
   }
@@ -98,7 +104,7 @@
     return `<li class="tx" data-id="${t.id}">
       <div class="ico" style="background:${tag.color}">${esc(tag.name.charAt(0).toUpperCase())}</div>
       <div class="info"><div class="t1">${title}${t.inst ? `<span class="badge">${t.inst.n}/${t.inst.of}</span>` : ''}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
-      <div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>
+      <div class="right"><div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>${t.type === 'despesa' ? `<button type="button" class="paybtn ${isPaid(t) ? 'yes' : 'no'}" data-pay="${t.id}">${isPaid(t) ? 'Pago ✓' : 'A pagar'}</button>` : ''}</div>
     </li>`;
   }
 
@@ -108,6 +114,7 @@
       if (f.kind === 'receita' || f.kind === 'despesa') { if (t.type !== f.kind) return false; }
       else if (f.kind === 'cartao' || f.kind === 'fatura') { if (t.type !== 'despesa' || t.payment !== f.kind) return false; }
       else if (f.kind === 'fixa') { if (!t.fixed) return false; }
+      else if (f.kind === 'apagar') { if (isPaid(t)) return false; }
       if (f.tag && t.tag !== f.tag) return false;
       if (q && !((t.description || '') + ' ' + (t.company || '') + ' ' + (t.third || '')).toLowerCase().includes(q)) return false;
       return true;
@@ -187,6 +194,9 @@
     $('#fThird').value = f.third || '';
     $('#fDate').value = f.date;
     $('#fFixed').checked = !!f.fixed;
+    $('#fPaid').checked = tx ? isPaid(tx) : true;
+    state.paidTouched = !!tx;
+    $('#newTagBox').classList.add('hidden');
     $('#fDelete').classList.toggle('hidden', !f.id);
     $('#sheetTitle').textContent = f.id ? 'Editar lançamento' : 'Novo lançamento';
     $('#fInst').value = 1;
@@ -202,9 +212,13 @@
     $$('#segType button').forEach((b) => b.classList.toggle('active', b.dataset.v === f.type));
     const tags = state.tags.filter((t) => t.type === f.type);
     if (!tags.find((t) => t.id === f.tag)) f.tag = tags[0] ? tags[0].id : '';
-    $('#fTags').innerHTML = tags.map((t) => `<button type="button" class="chip ${t.id === f.tag ? 'active' : ''}" data-v="${esc(t.id)}"><span class="sw" style="background:${t.color}"></span>${esc(t.name)}</button>`).join('');
+    $('#fTag').innerHTML = tags.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('') + '<option value="__new">＋ Nova tag…</option>';
+    $('#fTag').value = f.tag;
+    $('#fTagDot').style.background = tagById(f.tag).color;
     $('#payBox').classList.toggle('hidden', f.type !== 'despesa');
-    $$('#fPay .chip').forEach((b) => b.classList.toggle('active', b.dataset.v === f.payment));
+    $('#paidBox').classList.toggle('hidden', f.type !== 'despesa');
+    $('#fPay').value = f.payment || 'cartao';
+    if (!state.paidTouched) $('#fPaid').checked = !(f.payment === 'fatura' || $('#fFixed').checked);
     $('#fThird').classList.toggle('hidden', !(f.type === 'despesa' && f.tag === 'terceiros'));
     $('#instBox').classList.toggle('hidden', !(f.type === 'despesa' && !f.id));
     updInstHint();
@@ -240,12 +254,28 @@
   }
 
   $('#segType').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.form.type = b.dataset.v; syncForm(); };
-  $('#fTags').onclick = (e) => {
-    const b = e.target.closest('.chip'); if (!b) return; state.form.tag = b.dataset.v;
-    if (b.dataset.v === 'contas' && state.form.payment === 'cartao') state.form.payment = 'fatura';
+  $('#fTag').onchange = (e) => {
+    if (e.target.value === '__new') {
+      e.target.value = state.form.tag;
+      $('#newTagBox').classList.remove('hidden'); $('#fNewTag').value = ''; $('#fNewTag').focus();
+      return;
+    }
+    state.form.tag = e.target.value;
+    if (state.form.tag === 'contas' && state.form.payment === 'cartao') state.form.payment = 'fatura';
     syncForm();
   };
-  $('#fPay').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; state.form.payment = b.dataset.v; syncForm(); };
+  $('#fNewTagCancel').onclick = () => $('#newTagBox').classList.add('hidden');
+  $('#fNewTagOk').onclick = async () => {
+    const name = $('#fNewTag').value.trim(); if (!name) { $('#fNewTag').focus(); return; }
+    const t = makeTag(name, state.form.type);
+    await Store.saveTags(state.tags);
+    state.form.tag = t.id; $('#newTagBox').classList.add('hidden'); syncForm(); renderSettings(); renderList();
+    toast('Tag "' + t.name + '" criada ✓');
+  };
+  $('#fNewTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#fNewTagOk').click(); } });
+  $('#fPay').onchange = (e) => { state.form.payment = e.target.value; syncForm(); };
+  $('#fPaid').onchange = () => { state.paidTouched = true; };
+  $('#fFixed').addEventListener('change', () => { if (state.form) syncForm(); });
   $('#fab').onclick = () => openForm(null);
   $('#sheetBg').onclick = closeForm;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.form) closeForm(); });
@@ -260,6 +290,7 @@
     f.third = f.tag === 'terceiros' ? $('#fThird').value.trim() : '';
     f.date = $('#fDate').value || todayStr();
     f.fixed = $('#fFixed').checked;
+    f.paid = f.type === 'despesa' ? $('#fPaid').checked : true;
     if (f.type === 'receita') f.payment = '';
     else if (!f.payment) f.payment = 'cartao';
     const isNew = !f.id;
@@ -348,6 +379,12 @@
   };
 
   document.addEventListener('click', (e) => {
+    const pb = e.target.closest('[data-pay]');
+    if (pb) {
+      const t = state.all.find((x) => x.id === pb.dataset.pay);
+      if (t) { const paid = !isPaid(t); Store.saveTransaction(Object.assign({}, t, { paid, paidAt: paid ? new Date().toISOString() : null })).then(reload); toast(paid ? 'Marcado como pago ✓' : 'Marcado como a pagar'); }
+      return;
+    }
     const li = e.target.closest('.tx[data-id]');
     if (li) { const t = state.tx.find((x) => x.id === li.dataset.id); if (t) openForm(t); }
     const lg = e.target.closest('#legend li[data-tag]');
@@ -388,11 +425,14 @@
       await Store.saveTags(state.tags); render();
     }
   });
+  function makeTag(name, type) {
+    const id = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-') + '-' + Math.random().toString(36).slice(2, 5);
+    const t = { id, name: name.slice(0, 24), type, color: PALETTE[state.tags.length % PALETTE.length] };
+    state.tags.push(t); return t;
+  }
   $('#addTag').onclick = async () => {
     const name = $('#newTagName').value.trim(); if (!name) { toast('Digite o nome da tag'); return; }
-    const type = $('#newTagType').value;
-    const id = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') + '-' + Math.random().toString(36).slice(2, 5);
-    state.tags.push({ id, name: name.slice(0, 24), type, color: PALETTE[state.tags.length % PALETTE.length] });
+    makeTag(name, $('#newTagType').value);
     await Store.saveTags(state.tags); $('#newTagName').value = ''; render(); toast('Tag criada ✓');
   };
 
@@ -424,7 +464,7 @@
       while (mk <= upTo) {
         const day = Math.min(last.recDay || Number(last.date.slice(8)), lastDayOf(mk));
         const c = Object.assign({}, last, { id: Store.uid(), createdAt: new Date().toISOString(), date: mk + '-' + String(day).padStart(2, '0') });
-        delete c.skipped; delete c.inst;
+        delete c.skipped; delete c.inst; c.paid = false;
         add.push(c);
         mk = shiftMonth(mk, 1);
       }
@@ -434,6 +474,37 @@
   }
 
 
+  /* ---------------- Lembretes ---------------- */
+  function dueItems() { return monthTx().filter((t) => t.type === 'despesa' && !isPaid(t)).sort((a, b) => a.date.localeCompare(b.date)); }
+  function brDate(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }
+  function itemName(t) { return t.description || t.company || tagById(t.tag).name; }
+  $('#remindCal').onclick = () => {
+    const items = dueItems(); if (!items.length) return;
+    const icsEsc = (s) => String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const ev = items.map((t) => {
+      const d = t.date.replace(/-/g, '');
+      return ['BEGIN:VEVENT', 'UID:' + t.id + '@meusgastos', 'DTSTAMP:' + stamp, 'DTSTART:' + d + 'T090000', 'DTEND:' + d + 'T093000',
+        'SUMMARY:' + icsEsc('Pagar: ' + itemName(t) + ' (' + money(t.amount) + ')'),
+        'DESCRIPTION:' + icsEsc('Lembrete do app Meus Gastos. Depois de pagar, marque como pago no app.'),
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('Vence amanhã: ' + itemName(t)), 'TRIGGER:-P1D', 'END:VALARM',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('Vence hoje: ' + itemName(t)), 'TRIGGER:PT0M', 'END:VALARM',
+        'END:VEVENT'].join('\r\n');
+    });
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meus Gastos//PT-BR', 'CALSCALE:GREGORIAN'].concat(ev, ['END:VCALENDAR']).join('\r\n');
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (iOS) location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+    else download('contas-' + state.month + '.ics', ics, 'text/calendar;charset=utf-8');
+    toast('Abra o arquivo para adicionar ' + items.length + ' lembrete(s) à agenda');
+  };
+  $('#remindWa').onclick = () => {
+    const items = dueItems(); if (!items.length) return;
+    const text = '*Contas a pagar · ' + monthLabel(state.month) + '*\n' +
+      items.map((t) => '• ' + brDate(t.date) + ' – ' + itemName(t) + ': ' + money(t.amount)).join('\n') +
+      '\n\n*Total: ' + money(sum(items)) + '*';
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  };
+
   /* ---------------- Excel / backup ---------------- */
   function download(name, content, type) {
     const blob = new Blob([content], { type });
@@ -442,11 +513,11 @@
   }
   function csv(list) {
     const cell = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const head = ['Data', 'Tipo', 'Descrição', 'Tag', 'Pagamento', 'Empresa', 'Terceiro', 'Fixa', 'Parcela', 'Valor'];
+    const head = ['Data', 'Tipo', 'Descrição', 'Tag', 'Pagamento', 'Empresa', 'Terceiro', 'Fixa', 'Parcela', 'Situação', 'Valor'];
     const rows = list.slice().sort((a, b) => a.date.localeCompare(b.date)).map((t) => {
       const [y, m, d] = t.date.split('-');
       return [`${d}/${m}/${y}`, t.type === 'receita' ? 'Receita' : 'Despesa', t.description, tagById(t.tag).name,
-        t.type === 'despesa' ? (PAY[t.payment] || '').replace(/^\S+\s/, '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não', t.inst ? t.inst.n + '/' + t.inst.of : '',
+        t.type === 'despesa' ? (PAY[t.payment] || '').replace(/^\S+\s/, '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não', t.inst ? t.inst.n + '/' + t.inst.of : '', t.type === 'despesa' ? (isPaid(t) ? 'Pago' : 'A pagar') : '',
         ((t.type === 'despesa' ? -1 : 1) * t.amount / 100).toFixed(2).replace('.', ',')];
     });
     return '﻿' + [head].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');

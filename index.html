@@ -131,7 +131,7 @@
         <h2>Zona de perigo</h2>
         <button class="btn danger" id="wipe">Apagar todos os dados</button>
       </div>
-      <p class="version">Meus Gastos · v1.0</p>
+      <p class="version">Meus Gastos · v1.1</p>
     </section>
   </main>
 
@@ -172,6 +172,15 @@
       <input id="fDate" type="date" required>
     </div>
     <datalist id="companies"></datalist>
+    <div class="inst" id="instBox">
+      <label for="fInst">Parcelas</label>
+      <div class="stepper">
+        <button type="button" id="instMinus" aria-label="Menos parcelas">−</button>
+        <input id="fInst" type="number" inputmode="numeric" min="1" max="48" value="1">
+        <button type="button" id="instPlus" aria-label="Mais parcelas">+</button>
+      </div>
+      <div class="inst-hint" id="instHint">À vista</div>
+    </div>
     <input id="fThird" class="hidden" placeholder="Quem usou o cartão? (opcional)" maxlength="40">
     <label class="toggle"><input type="checkbox" id="fFixed"><span id="fixedLabel">Despesa fixa (repete todo mês)</span></label>
     <div class="sheet-actions">

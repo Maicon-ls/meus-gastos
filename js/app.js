@@ -95,7 +95,7 @@
     const title = esc(t.description || t.company || tag.name);
     return `<li class="tx" data-id="${t.id}">
       <div class="ico" style="background:${tag.color}">${esc(tag.name.charAt(0).toUpperCase())}</div>
-      <div class="info"><div class="t1">${title}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
+      <div class="info"><div class="t1">${title}${t.inst ? `<span class="badge">${t.inst.n}/${t.inst.of}</span>` : ''}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
       <div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>
     </li>`;
   }
@@ -186,6 +186,7 @@
     $('#fDate').value = f.date;
     $('#fFixed').checked = !!f.fixed;
     $('#fDelete').classList.toggle('hidden', !f.id);
+    $('#fInst').value = 1;
     $('#companies').innerHTML = Array.from(new Set(state.tx.map((t) => t.company).filter(Boolean))).sort().map((c) => `<option value="${esc(c)}">`).join('');
     syncForm();
     $('#sheetBg').classList.remove('hidden'); $('#sheet').classList.remove('hidden');
@@ -202,8 +203,37 @@
     $('#payBox').classList.toggle('hidden', f.type !== 'despesa');
     $$('#fPay .chip').forEach((b) => b.classList.toggle('active', b.dataset.v === f.payment));
     $('#fThird').classList.toggle('hidden', !(f.type === 'despesa' && f.tag === 'terceiros'));
+    $('#instBox').classList.toggle('hidden', !(f.type === 'despesa' && !f.id));
+    updInstHint();
     $('#fixedLabel').textContent = f.type === 'despesa' ? 'Despesa fixa (repete todo mês)' : 'Entrada fixa (repete todo mês)';
     $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio, Conta de luz)' : 'Descrição (ex.: Salário, Freelance)';
+  }
+
+  function instCount() { const v = parseInt($('#fInst').value, 10); return Math.max(1, Math.min(48, isNaN(v) ? 1 : v)); }
+  function splitCents(total, n) { const base = Math.floor(total / n), r = total - base * n; return Array.from({ length: n }, (_, i) => base + (i === 0 ? r : 0)); }
+  function addMonths(date, k) {
+    const [y, m, d] = date.split('-').map(Number);
+    const last = new Date(y, m - 1 + k + 1, 0).getDate();
+    return monthKey(new Date(y, m - 1 + k, 1)) + '-' + String(Math.min(d, last)).padStart(2, '0');
+  }
+  function updInstHint() {
+    const n = instCount(), total = parseAmount($('#fAmount').value);
+    $('#instHint').textContent = n === 1 ? 'À vista' : (total ? `${n}x de ${money(splitCents(total, n)[n - 1])}` : `${n}x · informe o valor total`);
+  }
+  $('#instMinus').onclick = () => { $('#fInst').value = Math.max(1, instCount() - 1); updInstHint(); };
+  $('#instPlus').onclick = () => { $('#fInst').value = Math.min(48, instCount() + 1); updInstHint(); };
+  $('#fInst').addEventListener('input', updInstHint);
+  $('#fAmount').addEventListener('input', updInstHint);
+
+  // pequeno diálogo de escolha (substitui o confirm quando há mais de uma opção)
+  function ask(text, options) {
+    return new Promise((resolve) => {
+      const el = document.createElement('div');
+      el.className = 'modal';
+      el.innerHTML = `<div class="modal-box"><p>${esc(text)}</p>${options.map((o) => `<button type="button" class="btn ${o.danger ? 'danger' : 'ghost'}" data-v="${o.v}">${esc(o.label)}</button>`).join('')}<button type="button" class="btn ghost" data-v="">Cancelar</button></div>`;
+      el.onclick = (e) => { const b = e.target.closest('button'); if (!b && e.target !== el) return; el.remove(); resolve(b ? b.dataset.v : ''); };
+      document.body.appendChild(el);
+    });
   }
 
   $('#segType').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.form.type = b.dataset.v; syncForm(); };
@@ -230,6 +260,20 @@
     if (f.type === 'receita') f.payment = '';
     else if (!f.payment) f.payment = 'cartao';
     const isNew = !f.id;
+    const n = instCount();
+    if (isNew && f.type === 'despesa' && n > 1) {
+      f.fixed = false;
+      const group = Store.uid(), now = new Date().toISOString();
+      const parts = splitCents(f.amount, n);
+      const list = parts.map((cents, i) => Object.assign({}, f, {
+        id: Store.uid(), createdAt: now, amount: cents, date: addMonths(f.date, i),
+        inst: { n: i + 1, of: n, group: group, total: f.amount },
+      }));
+      await Store.saveMany(list);
+      closeForm(); state.month = f.date.slice(0, 7); await reload();
+      toast(n + ' parcelas lançadas ✓');
+      return;
+    }
     if (isNew) { f.id = Store.uid(); f.createdAt = new Date().toISOString(); }
     await Store.saveTransaction(f);
     closeForm();
@@ -239,9 +283,22 @@
   });
 
   $('#fDelete').onclick = async () => {
-    if (!state.form || !state.form.id) return;
+    const f = state.form;
+    if (!f || !f.id) return;
+    if (f.inst) {
+      const rest = state.tx.filter((t) => t.inst && t.inst.group === f.inst.group && t.inst.n >= f.inst.n);
+      const choice = await ask(`Esta é a parcela ${f.inst.n} de ${f.inst.of}.`, [
+        { v: 'one', label: 'Excluir só esta parcela' },
+        { v: 'rest', label: `Excluir esta e as próximas (${rest.length})`, danger: true },
+      ]);
+      if (!choice) return;
+      const ids = choice === 'one' ? [f.id] : rest.map((t) => t.id);
+      for (const id of ids) await Store.deleteTransaction(id);
+      closeForm(); await reload(); toast(ids.length > 1 ? ids.length + ' parcelas excluídas' : 'Parcela excluída');
+      return;
+    }
     if (!confirm('Excluir este lançamento?')) return;
-    await Store.deleteTransaction(state.form.id);
+    await Store.deleteTransaction(f.id);
     closeForm(); await reload(); toast('Lançamento excluído');
   };
 
@@ -317,11 +374,11 @@
   }
   function csv(list) {
     const cell = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const head = ['Data', 'Tipo', 'Descrição', 'Tag', 'Pagamento', 'Empresa', 'Terceiro', 'Fixa', 'Valor'];
+    const head = ['Data', 'Tipo', 'Descrição', 'Tag', 'Pagamento', 'Empresa', 'Terceiro', 'Fixa', 'Parcela', 'Valor'];
     const rows = list.slice().sort((a, b) => a.date.localeCompare(b.date)).map((t) => {
       const [y, m, d] = t.date.split('-');
       return [`${d}/${m}/${y}`, t.type === 'receita' ? 'Receita' : 'Despesa', t.description, tagById(t.tag).name,
-        t.type === 'despesa' ? (PAY[t.payment] || '').replace(/^\S+\s/, '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não',
+        t.type === 'despesa' ? (PAY[t.payment] || '').replace(/^\S+\s/, '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não', t.inst ? t.inst.n + '/' + t.inst.of : '',
         ((t.type === 'despesa' ? -1 : 1) * t.amount / 100).toFixed(2).replace('.', ',')];
     });
     return '﻿' + [head].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');
@@ -406,5 +463,5 @@
   reload().then(() => {
     if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
   });
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
 })();

@@ -552,11 +552,19 @@
     } catch (err) { toast('Arquivo de backup inválido'); }
     e.target.value = '';
   };
-  $('#wipe').onclick = async () => {
-    if (!confirm('Apagar TODOS os lançamentos e tags deste aparelho? Faça um backup antes.')) return;
-    if (prompt('Para confirmar, digite APAGAR') !== 'APAGAR') return;
-    await Store.wipe(); await reload(); toast('Dados apagados');
-  };
+  $$('[data-clear]').forEach((b) => { b.onclick = async () => {
+    const kind = b.dataset.clear;
+    const all = await Store.listTransactions();
+    const list = kind === 'tudo' ? all : all.filter((t) => t.type === kind);
+    const what = kind === 'despesa' ? 'despesas' : kind === 'receita' ? 'receitas' : 'lançamentos (despesas e receitas)';
+    if (!list.length) { toast('Não há ' + (kind === 'tudo' ? 'lançamentos' : what) + ' para apagar'); return; }
+    const ok = await ask(`Tem certeza? Isso vai apagar ${list.length} ${list.length === 1 ? 'lançamento' : what} de todos os meses. Não dá para desfazer.`, [
+      { v: 'yes', label: 'Sim, apagar', danger: true },
+    ]);
+    if (ok !== 'yes') return;
+    for (const t of list) await Store.deleteTransaction(t.id);
+    state.draft = null; await reload(); toast(list.length + ' lançamento(s) apagado(s)');
+  }; });
 
   /* ---------------- PIN ---------------- */
   async function hash(pin, salt) {

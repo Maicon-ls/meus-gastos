@@ -106,9 +106,8 @@
       </div>
 
       <div class="card">
-        <h2>Despesas fixas</h2>
-        <p class="hint">Copia as despesas marcadas como fixas do mês anterior para o mês exibido (aluguel, escola, internet…).</p>
-        <button class="btn" id="copyFixed">Copiar fixas do mês anterior</button>
+        <h2>Lançamentos fixos</h2>
+        <p class="hint">Receitas e despesas marcadas como fixas (salário, aluguel, escola, internet…) entram sozinhas em todos os meses seguintes. Para parar, abra o lançamento e toque em Excluir → "Este e os próximos".</p>
       </div>
 
       <div class="card">
@@ -131,7 +130,7 @@
         <h2>Zona de perigo</h2>
         <button class="btn danger" id="wipe">Apagar todos os dados</button>
       </div>
-      <p class="version">Meus Gastos · v1.1</p>
+      <p class="version">Meus Gastos · v1.2</p>
     </section>
   </main>
 
@@ -147,6 +146,7 @@
   <div class="sheet-bg hidden" id="sheetBg"></div>
   <form class="sheet hidden" id="sheet" autocomplete="off">
     <div class="sheet-grip"></div>
+    <div class="sheet-title" id="sheetTitle">Novo lançamento</div>
     <div class="seg" id="segType">
       <button type="button" data-v="despesa" class="active">Despesa</button>
       <button type="button" data-v="receita">Receita</button>

@@ -30,9 +30,11 @@
   }
 
   async function reload() {
-    state.tx = await Store.listTransactions();
+    state.all = await Store.listTransactions();
     state.tags = await Store.listTags();
     state.settings = await Store.getSettings();
+    if (await ensureRecurring()) state.all = await Store.listTransactions();
+    state.tx = state.all.filter((t) => !t.skipped);
     render();
   }
 
@@ -154,8 +156,8 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go);
   });
-  $('#prevMonth').onclick = () => { state.month = shiftMonth(state.month, -1); render(); };
-  $('#nextMonth').onclick = () => { state.month = shiftMonth(state.month, 1); render(); };
+  $('#prevMonth').onclick = () => { state.month = shiftMonth(state.month, -1); reload(); };
+  $('#nextMonth').onclick = () => { state.month = shiftMonth(state.month, 1); reload(); };
 
   // deslizar para trocar de mês
   let tsx = null;
@@ -163,7 +165,7 @@
   $('main').addEventListener('touchend', (e) => {
     if (tsx == null || state.view === 'settings') return;
     const dx = e.changedTouches[0].clientX - tsx; tsx = null;
-    if (Math.abs(dx) > 80 && !e.target.closest('.chips')) { state.month = shiftMonth(state.month, dx < 0 ? 1 : -1); render(); }
+    if (Math.abs(dx) > 80 && !e.target.closest('.chips')) { state.month = shiftMonth(state.month, dx < 0 ? 1 : -1); reload(); }
   });
 
   /* ---------------- Formulário ---------------- */
@@ -186,6 +188,7 @@
     $('#fDate').value = f.date;
     $('#fFixed').checked = !!f.fixed;
     $('#fDelete').classList.toggle('hidden', !f.id);
+    $('#sheetTitle').textContent = f.id ? 'Editar lançamento' : 'Novo lançamento';
     $('#fInst').value = 1;
     $('#companies').innerHTML = Array.from(new Set(state.tx.map((t) => t.company).filter(Boolean))).sort().map((c) => `<option value="${esc(c)}">`).join('');
     syncForm();
@@ -275,6 +278,31 @@
       return;
     }
     if (isNew) { f.id = Store.uid(); f.createdAt = new Date().toISOString(); }
+    const orig = isNew ? null : state.all.find((t) => t.id === f.id);
+    if (f.fixed && !f.rec) { f.rec = f.id; f.recDay = Number(f.date.slice(8)); delete f.recEnd; }
+    if (orig && orig.rec) {
+      const later = state.all.filter((t) => t.rec === orig.rec && t.date > orig.date);
+      if (!f.fixed) {
+        // deixou de ser fixa: remove os meses seguintes e para de repetir
+        f.recEnd = true;
+        for (const t of later) await Store.deleteTransaction(t.id);
+      } else {
+        f.recDay = Number(f.date.slice(8));
+        const changed = ['amount', 'description', 'tag', 'payment', 'company', 'third', 'type'].some((k) => (orig[k] || '') !== (f[k] || ''));
+        if (changed && later.length) {
+          const choice = await ask('Este lançamento é fixo. Aplicar a alteração em quais meses?', [
+            { v: 'next', label: `Este e os próximos (${later.length + 1})` },
+            { v: 'one', label: 'Só neste mês' },
+          ]);
+          if (!choice) return;
+          if (choice === 'next') {
+            for (const t of later) {
+              await Store.saveTransaction(Object.assign({}, t, { amount: f.amount, description: f.description, tag: f.tag, payment: f.payment, company: f.company, third: f.third, type: f.type, recDay: f.recDay, date: t.date.slice(0, 8) + String(Math.min(f.recDay, lastDayOf(t.date.slice(0, 7)))).padStart(2, '0') }));
+            }
+          }
+        }
+      }
+    }
     await Store.saveTransaction(f);
     closeForm();
     state.month = f.date.slice(0, 7);
@@ -295,6 +323,23 @@
       const ids = choice === 'one' ? [f.id] : rest.map((t) => t.id);
       for (const id of ids) await Store.deleteTransaction(id);
       closeForm(); await reload(); toast(ids.length > 1 ? ids.length + ' parcelas excluídas' : 'Parcela excluída');
+      return;
+    }
+    if (f.rec) {
+      const later = state.all.filter((t) => t.rec === f.rec && t.date > f.date);
+      const choice = await ask('Este lançamento é fixo e se repete todo mês.', [
+        { v: 'one', label: 'Excluir só neste mês' },
+        { v: 'rest', label: 'Excluir este e os próximos (parar de repetir)', danger: true },
+      ]);
+      if (!choice) return;
+      if (choice === 'one') {
+        await Store.saveTransaction(Object.assign({}, state.all.find((t) => t.id === f.id), { skipped: true }));
+      } else {
+        for (const t of later.concat([f])) await Store.deleteTransaction(t.id);
+        const prev = state.all.filter((t) => t.rec === f.rec && t.date < f.date).sort((a, b) => b.date.localeCompare(a.date))[0];
+        if (prev) await Store.saveTransaction(Object.assign({}, prev, { recEnd: true }));
+      }
+      closeForm(); await reload(); toast(choice === 'one' ? 'Removido deste mês' : 'Lançamento fixo encerrado');
       return;
     }
     if (!confirm('Excluir este lançamento?')) return;
@@ -352,19 +397,42 @@
   };
 
   /* ---------------- Fixas ---------------- */
-  $('#copyFixed').onclick = async () => {
-    const prev = shiftMonth(state.month, -1);
-    const fixed = state.tx.filter((t) => t.fixed && t.date.slice(0, 7) === prev);
-    if (!fixed.length) { toast('Nenhuma fixa em ' + monthLabel(prev)); return; }
-    const existing = monthTx();
-    const [y, m] = state.month.split('-').map(Number);
-    const lastDay = new Date(y, m, 0).getDate();
-    const copies = fixed.filter((t) => !existing.some((x) => x.fixed && x.tag === t.tag && x.description === t.description && x.type === t.type))
-      .map((t) => Object.assign({}, t, { id: Store.uid(), createdAt: new Date().toISOString(), date: state.month + '-' + String(Math.min(Number(t.date.slice(8)), lastDay)).padStart(2, '0') }));
-    if (!copies.length) { toast('As fixas já estão neste mês'); return; }
-    await Store.saveMany(copies); await reload(); toast(copies.length + ' fixa(s) copiada(s) ✓ Confira os valores');
-    go('list');
-  };
+  function lastDayOf(mk) { const [y, m] = mk.split('-').map(Number); return new Date(y, m, 0).getDate(); }
+  // Gera automaticamente os lançamentos fixos até o mês exibido (ou o mês atual, o que for maior).
+  async function ensureRecurring() {
+    const all = state.all;
+    let changed = false;
+    // migração: fixas antigas sem grupo
+    const loose = all.filter((t) => t.fixed && !t.rec);
+    if (loose.length) {
+      const byKey = {};
+      loose.forEach((t) => { const k = [t.type, t.description, t.tag].join('|'); (byKey[k] = byKey[k] || []).push(t); });
+      for (const list of Object.values(byKey)) {
+        const g = list[0].id;
+        for (const t of list) { t.rec = g; t.recDay = Number(t.date.slice(8)); await Store.saveTransaction(t); }
+      }
+      changed = true;
+    }
+    const upTo = state.month > monthKey(new Date()) ? state.month : monthKey(new Date());
+    const groups = {};
+    all.forEach((t) => { if (t.rec) (groups[t.rec] = groups[t.rec] || []).push(t); });
+    const add = [];
+    Object.values(groups).forEach((list) => {
+      const last = list.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (last.recEnd || !last.fixed) return;
+      let mk = shiftMonth(last.date.slice(0, 7), 1);
+      while (mk <= upTo) {
+        const day = Math.min(last.recDay || Number(last.date.slice(8)), lastDayOf(mk));
+        const c = Object.assign({}, last, { id: Store.uid(), createdAt: new Date().toISOString(), date: mk + '-' + String(day).padStart(2, '0') });
+        delete c.skipped; delete c.inst;
+        add.push(c);
+        mk = shiftMonth(mk, 1);
+      }
+    });
+    if (add.length) { await Store.saveMany(add); changed = true; }
+    return changed;
+  }
+
 
   /* ---------------- Excel / backup ---------------- */
   function download(name, content, type) {

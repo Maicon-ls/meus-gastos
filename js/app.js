@@ -186,7 +186,9 @@
 
   function openForm(tx) {
     const defDate = state.month === monthKey(new Date()) ? todayStr() : state.month + '-01';
-    state.form = tx ? Object.assign({}, tx) : { id: null, type: 'despesa', amount: 0, description: '', tag: '', payment: 'cartao', company: '', third: '', date: defDate, fixed: false };
+    // rascunho: se um lançamento novo foi fechado sem salvar, ele volta preenchido
+    const draft = !tx && state.draft && Date.now() - state.draft.at < 30 * 60 * 1000 ? state.draft : null;
+    state.form = tx ? Object.assign({}, tx) : (draft ? Object.assign({}, draft.form) : { id: null, type: 'despesa', amount: 0, description: '', tag: '', payment: 'cartao', company: '', third: '', date: defDate, fixed: false });
     const f = state.form;
     $('#fAmount').value = f.amount ? fmtAmount(f.amount) : '';
     $('#fDesc').value = f.description || '';
@@ -194,18 +196,30 @@
     $('#fThird').value = f.third || '';
     $('#fDate').value = f.date;
     $('#fFixed').checked = !!f.fixed;
-    $('#fPaid').checked = tx ? isPaid(tx) : true;
-    state.paidTouched = !!tx;
+    $('#fPaid').checked = tx ? isPaid(tx) : (draft ? draft.paid : true);
+    state.paidTouched = !!tx || !!draft;
     $('#newTagBox').classList.add('hidden');
     $('#fDelete').classList.toggle('hidden', !f.id);
     $('#sheetTitle').textContent = f.id ? 'Editar lançamento' : 'Novo lançamento';
-    $('#fInst').value = 1;
+    $('#fInst').value = draft ? draft.inst : 1;
     $('#companies').innerHTML = Array.from(new Set(state.tx.map((t) => t.company).filter(Boolean))).sort().map((c) => `<option value="${esc(c)}">`).join('');
     syncForm();
     $('#sheetBg').classList.remove('hidden'); $('#sheet').classList.remove('hidden');
     if (!f.id) setTimeout(() => $('#fAmount').focus(), 250);
   }
-  function closeForm() { $('#sheetBg').classList.add('hidden'); $('#sheet').classList.add('hidden'); state.form = null; }
+  function readForm() {
+    const f = state.form; if (!f) return;
+    f.amount = parseAmount($('#fAmount').value);
+    f.description = $('#fDesc').value; f.company = $('#fCompany').value; f.third = $('#fThird').value;
+    f.date = $('#fDate').value || f.date; f.fixed = $('#fFixed').checked;
+  }
+  function closeForm(saved) {
+    if (saved !== true && state.form && !state.form.id) {
+      readForm();
+      state.draft = (state.form.amount || state.form.description) ? { at: Date.now(), form: Object.assign({}, state.form), paid: $('#fPaid').checked, inst: $('#fInst').value } : null;
+    } else if (saved === true) state.draft = null;
+    $('#sheetBg').classList.add('hidden'); $('#sheet').classList.add('hidden'); state.form = null;
+  }
 
   function syncForm() {
     const f = state.form;
@@ -253,7 +267,7 @@
     });
   }
 
-  $('#segType').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.form.type = b.dataset.v; syncForm(); };
+  $('#segType').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; readForm(); state.form.type = b.dataset.v; syncForm(); };
   $('#fTag').onchange = (e) => {
     if (e.target.value === '__new') {
       e.target.value = state.form.tag;
@@ -277,7 +291,8 @@
   $('#fPaid').onchange = () => { state.paidTouched = true; };
   $('#fFixed').addEventListener('change', () => { if (state.form) syncForm(); });
   $('#fab').onclick = () => openForm(null);
-  $('#sheetBg').onclick = closeForm;
+  // tocar fora do formulário não fecha mais (no iPhone, o toque ao escolher uma opção da lista vazava e fechava o formulário)
+  $('#fClose').onclick = () => closeForm();
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.form) closeForm(); });
 
   $('#sheet').addEventListener('submit', async (e) => {
@@ -304,7 +319,7 @@
         inst: { n: i + 1, of: n, group: group, total: f.amount },
       }));
       await Store.saveMany(list);
-      closeForm(); state.month = f.date.slice(0, 7); await reload();
+      closeForm(true); state.month = f.date.slice(0, 7); await reload();
       toast(n + ' parcelas lançadas ✓');
       return;
     }
@@ -335,7 +350,7 @@
       }
     }
     await Store.saveTransaction(f);
-    closeForm();
+    closeForm(true);
     state.month = f.date.slice(0, 7);
     await reload();
     toast(isNew ? 'Lançamento salvo ✓' : 'Lançamento atualizado ✓');

@@ -550,6 +550,61 @@
   const PLAN_MULT = 300;            // patrimônio = salário × 300 (regra dos 4% ao ano)
   const PLAN_REAL = 0.04;           // rendimento real ao ano
   const PLAN_RM = Math.pow(1 + PLAN_REAL, 1 / 12) - 1;
+
+  /* ---- taxas do Banco Central (SGS) ---- */
+  const RATE_OPTS = [
+    { id: 'cons', label: 'Conservador (4% acima da inflação)' },
+    { id: 'poup', label: 'Poupança', src: 'poup', mult: 1, ir: 0 },
+    { id: 'cdi', label: 'Caixinha Nubank ou 100% do CDI', src: 'cdi', mult: 1, ir: 0.15 },
+    { id: 'selic', label: 'Tesouro Selic', src: 'selic', mult: 1, ir: 0.15 },
+    { id: 'cdb110', label: 'CDB 110% do CDI', src: 'cdi', mult: 1.1, ir: 0.15 },
+    { id: 'lci', label: 'LCI / LCA 90% do CDI (sem IR)', src: 'cdi', mult: 0.9, ir: 0 },
+  ];
+  const SGS = { cdi: 4389, selic: 1178, poup: 195, ipca: 13522 };
+  let rates = null, ratesLoading = false, ratesFailed = false, ratesTried = 0;
+  try { rates = JSON.parse(localStorage.getItem('mg.rates') || 'null'); } catch (e) { rates = null; }
+  const pdate = (s) => { const [d, m, y] = s.split('/'); return y + '-' + m + '-' + d; };
+  async function loadRates() {
+    if (ratesLoading || (rates && Date.now() - rates.at < 12 * 3600 * 1000) || Date.now() - ratesTried < 60 * 1000) return;
+    ratesLoading = true; ratesTried = Date.now();
+    try {
+      const r = {};
+      for (const [k, code] of Object.entries(SGS)) {
+        const res = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/5?formato=json`);
+        if (!res.ok) throw new Error('bcb ' + res.status);
+        const arr = (await res.json()).filter((x) => x && x.valor !== '' && !isNaN(parseFloat(x.valor)));
+        if (!arr.length) throw new Error('vazio');
+        const last = arr.slice().sort((a, b) => pdate(a.data).localeCompare(pdate(b.data))).pop();
+        r[k] = parseFloat(last.valor); r[k + 'Date'] = last.data;
+      }
+      r.at = Date.now(); rates = r; ratesFailed = false;
+      localStorage.setItem('mg.rates', JSON.stringify(r));
+    } catch (e) { ratesFailed = true; }
+    ratesLoading = false;
+    if (state.chartMode === 'plan') renderPlan();
+  }
+  const pctBR = (x, d = 2) => (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+  // rendimento real ao ano (acima da inflação) da opção; null se não houver taxa
+  function realRate(id) {
+    const o = RATE_OPTS.find((x) => x.id === id) || RATE_OPTS[0];
+    if (o.id === 'cons' || !rates) return o.id === 'cons' ? { real: PLAN_REAL, o } : null;
+    const nomBase = o.src === 'poup' ? Math.pow(1 + rates.poup / 100, 12) - 1 : rates[o.src] / 100;
+    const nom = nomBase * o.mult, net = nom * (1 - o.ir), ipca = rates.ipca / 100;
+    return { real: (1 + net) / (1 + ipca) - 1, nom, net, ipca, o };
+  }
+  function rateInfo(id) {
+    const r = realRate(id);
+    if (!r) return { real: PLAN_REAL, txt: ratesFailed ? 'Não foi possível buscar as taxas do Banco Central agora. Usando 4% ao ano acima da inflação.' : 'Buscando as taxas do Banco Central…', fallback: true };
+    if (r.o.id === 'cons') return { real: r.real, txt: '4% ao ano acima da inflação: uma média conservadora para longo prazo.' };
+    const src = r.o.src === 'poup' ? `Poupança rende ${pctBR(r.nom)} ao ano (taxa de ${rates.poupDate})`
+      : `${r.o.src === 'selic' ? 'Selic' : 'CDI'} de ${pctBR(rates[r.o.src] / 100)} ao ano em ${rates[r.o.src + 'Date']}${r.o.mult !== 1 ? `, × ${Math.round(r.o.mult * 100)}% = ${pctBR(r.nom)}` : ''}`;
+    const ir = r.o.ir ? `, menos ${Math.round(r.o.ir * 100)}% de imposto de renda (${pctBR(r.net)})` : '';
+    return { real: r.real, txt: `${src}${ir}, menos a inflação de ${pctBR(r.ipca)} nos últimos 12 meses = ${pctBR(r.real)} ao ano acima da inflação.` };
+  }
+  function fillRateSelect(sel, val) {
+    if (!sel.options.length) sel.innerHTML = RATE_OPTS.map((o) => `<option value="${o.id}">${esc(o.label)}</option>`).join('');
+    sel.value = val;
+  }
   function planSalary() {
     const isSal = (t) => t.type === 'receita' && t.tag !== 'reembolso' && t.tag !== 'terceiros-in' &&
       (t.tag === 'salario' || norm(tagById(t.tag).name).includes(' salario') || norm(t.description).includes(' salario'));
@@ -621,30 +676,50 @@
     const age = Number(state.settings.planAge) || 0, ret = Number(state.settings.planRetire) || 0;
     if (document.activeElement !== $('#planAge')) $('#planAge').value = age || '';
     if (document.activeElement !== $('#planRetire')) $('#planRetire').value = ret || '';
+    const rid = state.settings.planRate || 'cons', cid = state.settings.planCurRate || rid;
+    fillRateSelect($('#planRate'), rid); fillRateSelect($('#planCurRate'), cid);
+    if (rid !== 'cons' || cid !== 'cons') loadRates();
+    const ri = rateInfo(rid), ci = rateInfo(cid);
+    const RM = Math.pow(1 + ri.real, 1 / 12) - 1, RMc = Math.pow(1 + ci.real, 1 / 12) - 1;
+    $('#planRateInfo').textContent = ri.txt;
+    const cur = Number(state.settings.planCur) || 0;
+    if (document.activeElement !== $('#planCur')) $('#planCur').value = cur ? fmtAmount(cur) : '';
+    $('#planCurRate').classList.toggle('hidden', !cur);
+    $('#planCurInfo').textContent = cur ? (cid === rid ? 'Mesmo rendimento do investimento mensal.' : ci.txt) : 'Se já tem dinheiro guardado, ele entra na conta e diminui o que falta.';
+    $('#planRateWarn').classList.toggle('hidden', rid === 'cons' && (cid === 'cons' || !cur));
     const out = $('#planResult');
     if (!age || !ret) { out.innerHTML = `<p class="muted">Preencha sua idade e com quantos anos quer parar de trabalhar para ver quanto investir por mês.</p>`; return; }
     if (ret <= age) { out.innerHTML = `<p class="muted">A idade para parar precisa ser maior que a idade de hoje.</p>`; return; }
     if (!base) { out.innerHTML = `<p class="muted">Escolha um salário maior que zero na barra acima.</p>`; return; }
-    const n = (ret - age) * 12, g = Math.pow(1 + PLAN_RM, n);
-    const need = Math.round(goal * PLAN_RM / (g - 1));
-    const reachMonths = Math.log(1 + goal * PLAN_RM / inv) / Math.log(1 + PLAN_RM);
+    const n = (ret - age) * 12, g = Math.pow(1 + RM, n);
+    const curFV = Math.round(cur * Math.pow(1 + RMc, n));
+    const need = Math.max(0, Math.round((goal - curFV) * RM / (g - 1)));
+    let reachMonths = 0;
+    { let a = cur, b = 0; while (a + b < goal && reachMonths < 1200) { a *= 1 + RMc; b = b * (1 + RM) + inv; reachMonths++; } }
     const reachAge = Math.ceil(age + reachMonths / 12);
     let cls, title, txt;
     const extra = reachAge - ret;
     if (need <= inv) { cls = 'ok'; title = 'Atingível'; txt = `Investindo os 20% sugeridos (${money(inv)} por mês) você chega lá${reachAge < ret ? `, e até antes: por volta dos ${reachAge} anos` : ''}.`; }
     else if (need <= base * 0.35) { cls = 'mid'; title = 'Atingível com esforço'; txt = `Seria preciso investir ${pct(need, base)}% do salário, acima dos 20% sugeridos. Só com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos, ${extra} ${extra === 1 ? 'ano' : 'anos'} depois do que planejou.`; }
     else { cls = 'bad'; title = 'Difícil no prazo escolhido'; txt = `Seria preciso investir ${pct(need, base)}% do salário. Só com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos, ${extra} ${extra === 1 ? 'ano' : 'anos'} depois do que planejou.`; }
-    const fv = (pm) => Math.round(pm * (g - 1) / PLAN_RM);
+    const fv = (pm) => Math.round(pm * (g - 1) / RM) + curFV;
+    const rende = (v) => money(Math.round(v * ri.real / 12));
     const have = fv(inv);
-    const realLine = invReal ? `<div class="pj-row real"><span>Com o que você investe hoje (${money(invReal)} por mês) dos ${age} aos ${ret} anos</span><b>${money(fv(invReal))}</b><small>${pct(fv(invReal), goal)}% da meta · rende cerca de ${money(Math.round(fv(invReal) * 0.04 / 12))} por mês</small></div>`
+    const realLine = invReal ? `<div class="pj-row real"><span>Com o que você investe hoje (${money(invReal)} por mês) dos ${age} aos ${ret} anos</span><b>${money(fv(invReal))}</b><small>${pct(fv(invReal), goal)}% da meta · rende cerca de ${rende(fv(invReal))} por mês</small></div>`
       : `<div class="pj-row real empty"><span>Lance o que você guarda todo mês como <b>Investimento</b> para ver quanto ele vai render.</span></div>`;
-    out.innerHTML = `<div class="need"><span>Para chegar lá aos ${ret} anos, invista por mês</span><b>${money(need)}</b><small>${pct(need, base)}% do salário, por ${ret - age} anos</small></div>
+    out.innerHTML = `<div class="need"><span>Para chegar lá aos ${ret} anos, invista por mês</span><b>${money(need)}</b><small>${need ? `${pct(need, base)}% do salário, por ${ret - age} anos` : 'O que você já tem investido chega lá sozinho'}${cur ? `, contando os ${money(cur)} que você já tem` : ''}</small></div>
       <div class="verdict ${cls}"><b>${title}</b><span>${txt}</span></div>
-      <div class="proj"><h3>Quanto você terá aos ${ret} anos</h3>
-        <div class="pj-row"><span>Investindo os 20% (${money(inv)} por mês) dos ${age} aos ${ret} anos</span><b>${money(have)}</b><small>${pct(have, goal)}% da meta · rende cerca de ${money(Math.round(have * 0.04 / 12))} por mês</small></div>${realLine}
+      <div class="proj"><h3>Quanto você terá aos ${ret} anos</h3>${cur ? `<div class="pj-row cur"><span>O que você já tem (${money(cur)}) rendendo até os ${ret} anos</span><b>${money(curFV)}</b><small>já somado nas linhas abaixo</small></div>` : ''}
+        <div class="pj-row"><span>Investindo os 20% (${money(inv)} por mês) dos ${age} aos ${ret} anos</span><b>${money(have)}</b><small>${pct(have, goal)}% da meta · rende cerca de ${rende(have)} por mês</small></div>${realLine}
       </div>`;
   }
   $('#planBase').addEventListener('input', renderPlan);
+  $('#planRate').onchange = async (e) => { state.settings.planRate = e.target.value; renderPlan(); await Store.saveSettings(state.settings); };
+  $('#planCurRate').onchange = async (e) => { state.settings.planCurRate = e.target.value; renderPlan(); await Store.saveSettings(state.settings); };
+  $('#planCur').addEventListener('input', async (e) => {
+    const v = parseAmount(e.target.value); e.target.value = v ? fmtAmount(v) : '';
+    state.settings.planCur = v || null; renderPlan(); await Store.saveSettings(state.settings);
+  });
   $('#planReserveBase').onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; state.settings.planReserve = b.dataset.r; renderPlan(); await Store.saveSettings(state.settings); };
   ['planAge', 'planRetire'].forEach((id) => $('#' + id).addEventListener('input', async (e) => {
     const v = parseInt(e.target.value, 10); state.settings[id] = v > 0 && v < 120 ? v : null; renderPlan(); await Store.saveSettings(state.settings);

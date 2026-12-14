@@ -544,3 +544,12 @@ small.muted, p.muted { color: var(--muted); font-size: 13px; line-height: 1.5; d
 .pj-row b { display: block; font-size: 22px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; color: var(--primary-2); }
 .pj-row small { font-size: 12px; color: var(--muted); }
 .pj-row.real b { color: #2F6F5E; } .pj-row.empty span { margin: 0; }
+
+/* V17: rendimento escolhido e valor já investido */
+.rate-box { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.rate-box label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.rate-box select, .rate-box input { height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 15px; color: var(--text); background: #fff; width: 100%; }
+.rate-box small.muted { font-size: 12px; }
+.rate-warn { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 12px; border-radius: 12px; background: #FFF3DC; color: #7A5300; font-size: 12px; line-height: 1.5; }
+.rate-warn svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.pj-row.cur b { color: var(--text); }

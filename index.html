@@ -201,10 +201,22 @@
               <label>Sua idade hoje<input type="number" id="planAge" inputmode="numeric" min="14" max="99" placeholder="Ex.: 32"></label>
               <label>Parar de trabalhar aos<input type="number" id="planRetire" inputmode="numeric" min="15" max="100" placeholder="Ex.: 60"></label>
             </div>
+            <div class="rate-box">
+              <label for="planRate">Onde você vai investir todo mês</label>
+              <select id="planRate"></select>
+              <small class="muted" id="planRateInfo"></small>
+            </div>
+            <div class="rate-box">
+              <label for="planCur">Quanto você já tem investido hoje (opcional)</label>
+              <input id="planCur" inputmode="numeric" placeholder="R$ 0,00">
+              <select id="planCurRate" aria-label="Onde está investido"></select>
+              <small class="muted" id="planCurInfo"></small>
+            </div>
+            <p class="rate-warn" id="planRateWarn"><i data-icon="circle-alert" class=""></i><span>As taxas do Banco Central são as de hoje. Juros e inflação mudam com o tempo, então a conta mostra o que aconteceria se a taxa atual se mantivesse. Não é garantia de rendimento. Para planos longos, a opção conservadora de 4% é a mais segura.</span></p>
             <div id="planResult" class="plan-result"></div>
           </div>
         </div>
-        <p class="disclaimer"><i data-icon="info" class=""></i><span>Valores apenas sugeridos, como referência. Cada pessoa tem uma realidade diferente (dívidas, filhos, aluguel, saúde) e esses números não servem para todo mundo. Não é recomendação de investimento. As contas consideram um rendimento de 4% ao ano acima da inflação. Os valores estão "em dinheiro de hoje" (<span id="planToday"></span>): no futuro os números serão maiores por causa da inflação, mas vão comprar o mesmo que esses valores compram hoje. Tudo é recalculado sozinho toda vez que você abre esta tela.</span></p>
+        <p class="disclaimer"><i data-icon="info" class=""></i><span>Valores apenas sugeridos, como referência. Cada pessoa tem uma realidade diferente (dívidas, filhos, aluguel, saúde) e esses números não servem para todo mundo. Não é recomendação de investimento. As contas usam o rendimento escolhido (o padrão é 4% ao ano acima da inflação, uma estimativa conservadora). As taxas de Poupança, CDI, Selic e inflação vêm do Banco Central. Os valores estão "em dinheiro de hoje" (<span id="planToday"></span>): no futuro os números serão maiores por causa da inflação, mas vão comprar o mesmo que esses valores compram hoje. Tudo é recalculado sozinho toda vez que você abre esta tela.</span></p>
       </div>
     </section>
 
@@ -298,7 +310,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V16 · atualizado em 14/12/2026 às 17:55</p>
+      <p class="version">Minhas Finanças · V17 · atualizado em 14/12/2026 às 18:01</p>
     </section>
   </main>
 

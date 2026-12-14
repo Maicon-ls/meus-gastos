@@ -16,3 +16,4 @@ celular e não são afetados.
 | V7 (antes da capa) | b157c03 | V7 sem boas-vindas/Ajuda: "Já está pago" desmarcado; "Recebido de terceiros"; fixos sem limite |
 | V8     | 09cdb62 | PIN primeiro e depois boas-vindas; "Olá, nome" com "Seja bem-vindo(a)" embaixo; frase "Seu dinheiro organizado em poucos minutos."; mais espaço em Gráficos e Ajuda; ícones de Cartão/Faturas/Pix/Fixas em cinza claro |
 | V9     | 2f72b8d | "Sobra" virou "Saldo restante" nos gráficos; mais espaço no topo de Ajustes; data da última atualização ao lado da versão |
+| V10    | 5ebbd2f | Gráficos ganham a visão Planejamento: barra do salário considerado, divisão 50/30/20, contas fixas sugerido x atual, reserva de emergência (6x salário ou gastos fixos), viver de renda (salário x 300, 4% a.a. real) com idade atual e de aposentadoria, aviso de valores sugeridos |

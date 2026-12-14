@@ -4,7 +4,11 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const money = (cents) => BRL.format((cents || 0) / 100);
-  const PAY = { cartao: '💳 Cartão', fatura: '🧾 Fatura', pix: '⚡ Pix/Débito', dinheiro: '💵 Dinheiro' };
+  const PAY = { cartao: 'Cartão', fatura: 'Fatura', pix: 'Pix/Débito', dinheiro: 'Dinheiro' };
+  // ícone Lucide de cada tag padrão (tags criadas pela pessoa usam a inicial)
+  const TAG_ICON = { mercado: 'shopping-cart', farmacia: 'pill', educacao: 'graduation-cap', terceiros: 'users', contas: 'zap', moradia: 'house',
+    transporte: 'car', beleza: 'sparkles', lazer: 'ticket', outros: 'tag', salario: 'wallet', extra: 'trending-up', reembolso: 'rotate-ccw', 'terceiros-in': 'hand-coins' };
+  const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const state = {
@@ -25,6 +29,7 @@
   function tagById(id) { return state.tags.find((t) => t.id === id) || { id, name: id || 'Sem tag', color: '#9ca3af', type: 'despesa' }; }
   function monthTx() { return state.tx.filter((t) => t.date.slice(0, 7) === state.month); }
 
+  function buzz() { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
   function toast(msg) {
     const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
@@ -49,14 +54,28 @@
 
   function sum(list) { return list.reduce((a, t) => a + t.amount, 0); }
 
+  // animação discreta ao atualizar valores
+  function countTo(el, cents) {
+    const from = el._v == null ? cents : el._v; el._v = cents;
+    if (from === cents || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = money(cents); return; }
+    const t0 = performance.now(), dur = 450;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = money(Math.round(from + (cents - from) * e)); if (k < 1 && el._v === cents) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function renderHello() {
+    const h = new Date().getHours(), part = h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite';
+    const name = (state.settings.name || '').trim();
+    $('#hello').textContent = name ? `Olá, ${name}` : `Olá, ${part}!`;
+    $('#avatar').innerHTML = name ? `<span>${esc(name.charAt(0).toUpperCase())}</span>` : icon('user');
+  }
+
   function renderHome() {
     const list = monthTx();
     const ins = list.filter((t) => t.type === 'receita');
     const outs = list.filter((t) => t.type === 'despesa');
     const tIn = sum(ins), tOut = sum(outs), saldo = tIn - tOut;
-    $('#sumIn').textContent = money(tIn);
-    $('#sumOut').textContent = money(tOut);
-    $('#sumSaldo').textContent = money(saldo);
+    countTo($('#sumIn'), tIn); countTo($('#sumOut'), tOut); countTo($('#sumSaldo'), saldo);
+    renderHello();
     const pct = tIn ? Math.min(100, Math.round((tOut / tIn) * 100)) : (tOut ? 100 : 0);
     $('#usedBar').style.width = pct + '%';
     $('#usedHint').textContent = tIn ? `Você já usou ${Math.round((tOut / tIn) * 100)}% das entradas do mês` : (tOut ? 'Nenhuma entrada lançada neste mês' : 'Toque no + para fazer o primeiro lançamento');
@@ -115,7 +134,8 @@
   function icoHtml(t, tag) {
     const b = brandOf(t);
     if (b) return `<div class="ico brand" style="background:${b.hex}" title="${esc(b.title)}"><svg viewBox="0 0 24 24"><path fill="${lightColor(b.hex) ? '#051F20' : '#fff'}" d="${b.d}"/></svg></div>`;
-    return `<div class="ico" style="background:${tag.color}">${esc(tag.name.charAt(0).toUpperCase())}</div>`;
+    const ic = TAG_ICON[tag.id];
+    return `<div class="ico soft" style="background:${tint(tag.color, .14)};color:${tag.color}">${ic ? icon(ic) : esc(tag.name.charAt(0).toUpperCase())}</div>`;
   }
 
   function txHtml(t) {
@@ -125,7 +145,7 @@
     return `<li class="tx" data-id="${t.id}">
       ${icoHtml(t, tag)}
       <div class="info"><div class="t1">${title}${t.inst ? `<span class="badge">${t.inst.n}/${t.inst.of}</span>` : ''}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
-      <div class="right"><div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>${t.type === 'despesa' ? `<button type="button" class="paybtn ${isPaid(t) ? 'yes' : 'no'}" data-pay="${t.id}">${isPaid(t) ? 'Pago ✓' : 'A pagar'}</button>` : ''}</div>
+      <div class="right"><div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>${t.type === 'despesa' ? `<button type="button" class="paybtn ${isPaid(t) ? 'yes' : 'no'}" data-pay="${t.id}">${isPaid(t) ? icon('check') + ' Pago' : 'A pagar'}</button>` : ''}</div>
     </li>`;
   }
 
@@ -169,6 +189,7 @@
       el.innerHTML = state.tags.filter((t) => t.type === type).map((t) =>
         `<li data-id="${esc(t.id)}"><input type="color" value="${t.color}" aria-label="Cor"><button class="nm">${esc(t.name)}</button><button class="rm" aria-label="Remover">×</button></li>`).join('');
     });
+    if (document.activeElement !== $('#userName')) $('#userName').value = state.settings.name || '';
     const hasPin = !!state.settings.pinHash;
     $('#pinBtn').textContent = hasPin ? 'Trocar PIN' : 'Definir PIN';
     $('#pinRemove').classList.toggle('hidden', !hasPin);
@@ -178,7 +199,7 @@
   /* ---------------- Navegação ---------------- */
   function go(view) {
     state.view = view;
-    $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
+    $$('.view').forEach((v) => { const on = v.id === 'view-' + view; v.classList.toggle('active', on); if (on) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); } });
     $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.go === view));
     $('#fab').classList.toggle('hidden', view === 'settings');
     window.scrollTo(0, 0);
@@ -264,6 +285,16 @@
     $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio, Conta de luz)' : 'Descrição (ex.: Salário, Freelance)';
   }
 
+  const FIELDS = ['amount', 'description', 'tag', 'payment', 'company', 'third', 'type'];
+  const pick = (f) => FIELDS.reduce((o, k) => (o[k] = f[k], o), {});
+  function askScope(text, nLater, nEarlier, unit) {
+    const u = unit === 'parcela' ? ['parcela', 'parcelas'] : ['mês', 'meses'];
+    const opts = [{ v: 'one', label: unit === 'parcela' ? 'Só esta parcela' : 'Só este mês' }];
+    if (nLater) opts.push({ v: 'next', label: `Esta e as próximas (${nLater + 1} ${u[1]})`.replace('Esta e as próximas', unit === 'parcela' ? 'Esta e as próximas' : 'Este e os próximos') });
+    if (nEarlier) opts.push({ v: 'all', label: `Todos (${nLater + nEarlier + 1} ${u[1]}, inclusive os anteriores)`.replace('Todos', unit === 'parcela' ? 'Todas' : 'Todos').replace('os anteriores', unit === 'parcela' ? 'as anteriores' : 'os anteriores') });
+    return ask(text + ' Onde aplicar a alteração?', opts);
+  }
+
   function instCount() { const v = parseInt($('#fInst').value, 10); return Math.max(1, Math.min(48, isNaN(v) ? 1 : v)); }
   function splitCents(total, n) { const base = Math.floor(total / n), r = total - base * n; return Array.from({ length: n }, (_, i) => base + (i === 0 ? r : 0)); }
   function addMonths(date, k) {
@@ -285,7 +316,7 @@
     return new Promise((resolve) => {
       const el = document.createElement('div');
       el.className = 'modal';
-      el.innerHTML = `<div class="modal-box"><p>${esc(text)}</p>${options.map((o) => `<button type="button" class="btn ${o.danger ? 'danger' : 'ghost'}" data-v="${o.v}">${esc(o.label)}</button>`).join('')}<button type="button" class="btn ghost" data-v="">Cancelar</button></div>`;
+      el.innerHTML = `<div class="modal-box"><p>${esc(text)}</p>${options.map((o, i) => `<button type="button" class="btn ${o.danger ? 'danger' : (options.length > 1 && i === options.length - 1 && !o.danger ? '' : 'ghost')}" data-v="${o.v}">${esc(o.label)}</button>`).join('')}<button type="button" class="btn ghost" data-v="">Cancelar</button></div>`;
       el.onclick = (e) => { const b = e.target.closest('button'); if (!b && e.target !== el) return; el.remove(); resolve(b ? b.dataset.v : ''); };
       document.body.appendChild(el);
     });
@@ -349,6 +380,17 @@
     }
     if (isNew) { f.id = Store.uid(); f.createdAt = new Date().toISOString(); }
     const orig = isNew ? null : state.all.find((t) => t.id === f.id);
+    // parcelas: mesma escolha de alcance
+    if (orig && orig.inst && FIELDS.some((k) => (orig[k] || '') !== (f[k] || ''))) {
+      const sib = state.all.filter((t) => t.inst && t.inst.group === orig.inst.group && t.id !== orig.id);
+      const later = sib.filter((t) => t.inst.n > orig.inst.n), earlier = sib.filter((t) => t.inst.n < orig.inst.n);
+      if (sib.length) {
+        const choice = await askScope(`Esta é a parcela ${orig.inst.n} de ${orig.inst.of}.`, later.length, earlier.length, 'parcela');
+        if (!choice) return;
+        const targets = choice === 'next' ? later : choice === 'all' ? sib : [];
+        for (const t of targets) await Store.saveTransaction(Object.assign({}, t, pick(f)));
+      }
+    }
     if (f.fixed && !f.rec) { f.rec = f.id; f.recDay = Number(f.date.slice(8)); delete f.recEnd; }
     if (orig && orig.rec) {
       const later = state.all.filter((t) => t.rec === orig.rec && t.date > orig.date);
@@ -358,17 +400,14 @@
         for (const t of later) await Store.deleteTransaction(t.id);
       } else {
         f.recDay = Number(f.date.slice(8));
-        const changed = ['amount', 'description', 'tag', 'payment', 'company', 'third', 'type'].some((k) => (orig[k] || '') !== (f[k] || ''));
-        if (changed && later.length) {
-          const choice = await ask('Este lançamento é fixo. Aplicar a alteração em quais meses?', [
-            { v: 'next', label: `Este e os próximos (${later.length + 1})` },
-            { v: 'one', label: 'Só neste mês' },
-          ]);
+        const changed = FIELDS.some((k) => (orig[k] || '') !== (f[k] || ''));
+        const earlier = state.all.filter((t) => t.rec === orig.rec && t.date < orig.date);
+        if (changed && (later.length || earlier.length)) {
+          const choice = await askScope('Este lançamento é fixo e se repete todo mês.', later.length, earlier.length);
           if (!choice) return;
-          if (choice === 'next') {
-            for (const t of later) {
-              await Store.saveTransaction(Object.assign({}, t, { amount: f.amount, description: f.description, tag: f.tag, payment: f.payment, company: f.company, third: f.third, type: f.type, recDay: f.recDay, date: t.date.slice(0, 8) + String(Math.min(f.recDay, lastDayOf(t.date.slice(0, 7)))).padStart(2, '0') }));
-            }
+          const targets = choice === 'next' ? later : choice === 'all' ? later.concat(earlier) : [];
+          for (const t of targets) {
+            await Store.saveTransaction(Object.assign({}, t, pick(f), { recDay: f.recDay, date: t.date.slice(0, 8) + String(Math.min(f.recDay, lastDayOf(t.date.slice(0, 7)))).padStart(2, '0') }));
           }
         }
       }
@@ -377,7 +416,7 @@
     closeForm(true);
     state.month = f.date.slice(0, 7);
     await reload();
-    toast(isNew ? 'Lançamento salvo ✓' : 'Lançamento atualizado ✓');
+    toast(isNew ? 'Lançamento salvo ✓' : 'Lançamento atualizado ✓'); buzz();
   });
 
   $('#fDelete').onclick = async () => {
@@ -429,6 +468,12 @@
     const lg = e.target.closest('#legend li[data-tag]');
     if (lg) { state.filter.tag = lg.dataset.tag; state.filter.kind = ''; $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c.dataset.v === '')); renderList(); go('list'); }
   });
+
+  /* ---------------- Nome ---------------- */
+  $('#saveName').onclick = async () => {
+    state.settings.name = $('#userName').value.trim().slice(0, 30);
+    await Store.saveSettings(state.settings); renderHello(); toast('Nome salvo ✓'); buzz();
+  };
 
   /* ---------------- Atalhos e expandir ---------------- */
   $('#dueMore').onclick = () => { state.expandDue = !state.expandDue; renderHome(); };
@@ -566,7 +611,7 @@
     const rows = list.slice().sort((a, b) => a.date.localeCompare(b.date)).map((t) => {
       const [y, m, d] = t.date.split('-');
       return [`${d}/${m}/${y}`, t.type === 'receita' ? 'Receita' : 'Despesa', t.description, tagById(t.tag).name,
-        t.type === 'despesa' ? (PAY[t.payment] || '').replace(/^\S+\s/, '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não', t.inst ? t.inst.n + '/' + t.inst.of : '', t.type === 'despesa' ? (isPaid(t) ? 'Pago' : 'A pagar') : '',
+        t.type === 'despesa' ? (PAY[t.payment] || '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não', t.inst ? t.inst.n + '/' + t.inst.of : '', t.type === 'despesa' ? (isPaid(t) ? 'Pago' : 'A pagar') : '',
         ((t.type === 'despesa' ? -1 : 1) * t.amount / 100).toFixed(2).replace('.', ',')];
     });
     return '﻿' + [head].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');

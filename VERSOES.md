@@ -8,3 +8,4 @@ celular e não são afetados.
 |--------|---------|-----------|
 | V1     | ca57275 | App original (roxo): lançamentos, tags, parcelas, fixas automáticas, pago/a pagar, lembretes, limpar dados |
 | V2     | 90c6bb9 | Visual verde, página inicial reorganizada, ícones de marcas, terceiros nas receitas, listas com "ver todos" |
+| V3     | (este)  | Identidade visual (Inter, ícones Lucide, cartão de saldo com chip, menu com destaque), "Olá, nome", editar fixos/parcelas em só este / próximos / todos, Entradas e Saídas abrem a lista |

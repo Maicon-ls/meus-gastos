@@ -1,6 +1,6 @@
 // Cache para funcionar offline. Mude a versão a cada atualização do app.
-const CACHE = 'meusgastos-v7';
-const FILES = ['./', 'index.html', 'css/styles.css', 'js/store.js', 'js/app.js', 'js/brands.js', 'manifest.webmanifest',
+const CACHE = 'meusgastos-v8';
+const FILES = ['./', 'index.html', 'css/styles.css', 'js/store.js', 'js/app.js', 'js/brands.js', 'js/icons.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

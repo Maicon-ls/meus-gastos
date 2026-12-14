@@ -142,7 +142,11 @@
 
     <!-- GRÁFICOS -->
     <section id="view-charts" class="view">
-      <div class="card">
+      <div class="seg chart-mode" id="chartMode">
+        <button type="button" data-m="mes" class="active"><i data-icon="chart-column" class=""></i> Mês a mês</button>
+        <button type="button" data-m="plan"><i data-icon="target" class=""></i> Planejamento</button>
+      </div>
+      <div class="card" id="chartsMonthly">
         <div class="h2row"><h2>Mês a mês</h2>
           <div class="yearsel"><button class="icon-btn sm" id="prevYear" aria-label="Ano anterior"><i data-icon="chevron-left" class=""></i></button><span id="yearLabel">2026</span><button class="icon-btn sm" id="nextYear" aria-label="Próximo ano"><i data-icon="chevron-right" class=""></i></button></div>
         </div>
@@ -157,6 +161,46 @@
           <div><div class="label">Total no ano</div><div id="chartTotal">R$ 0,00</div></div>
           <div><div class="label">Média por mês</div><div id="chartAvg">R$ 0,00</div></div>
         </div>
+      </div>
+
+      <div id="chartsPlan" class="hidden">
+        <div class="card plan-intro">
+          <h2>Planejamento do salário</h2>
+          <p>Uma sugestão de como dividir o seu salário para viver bem hoje e ficar tranquila(o) no futuro. A conta usa só o salário líquido, sem reembolsos nem devoluções de terceiros.</p>
+          <p>Se uma parte do salário já tem destino certo, arraste a barra para escolher quanto dele entra na conta.</p>
+          <div class="plan-base">
+            <div class="pb-row"><span>Salário considerado</span><b id="planBaseVal">R$ 0,00</b></div>
+            <input type="range" id="planBase" min="0" max="0" step="1000" value="0" aria-label="Salário considerado">
+            <div class="pb-ends"><span>R$ 0</span><span id="planBaseMax">R$ 0,00</span></div>
+          </div>
+        </div>
+        <div class="card plan-empty hidden" id="planEmpty">
+          <p>Lance o seu salário como <b>Receita</b> com a tag <b>Salário</b> para ver o planejamento.</p>
+        </div>
+        <div id="planBody">
+          <div class="card">
+            <h2>Divisão sugerida do salário</h2>
+            <div class="split" id="planSplit"></div>
+            <div class="fixcmp" id="planFixed"></div>
+          </div>
+          <div class="card">
+            <div class="plan-h"><span class="sico"><i data-icon="shield-check" class=""></i></span><div><h2>Reserva de emergência</h2><small>Dinheiro guardado para imprevistos: 6 meses de</small></div></div>
+            <div class="seg" id="planReserveBase"><button type="button" data-r="salario" class="active">Salário</button><button type="button" data-r="fixos">Gastos fixos</button></div>
+            <div class="big" id="planReserve">R$ 0,00</div>
+            <small class="muted" id="planReserveHint"></small>
+          </div>
+          <div class="card">
+            <div class="plan-h"><span class="sico"><i data-icon="sprout" class=""></i></span><div><h2>Viver de renda</h2><small>Quanto ter investido para receber o salário todo mês sem mexer no dinheiro guardado</small></div></div>
+            <div class="big" id="planGoal">R$ 0,00</div>
+            <small class="muted" id="planGoalHint"></small>
+            <div class="ages">
+              <label>Sua idade hoje<input type="number" id="planAge" inputmode="numeric" min="14" max="99" placeholder="Ex.: 32"></label>
+              <label>Parar de trabalhar aos<input type="number" id="planRetire" inputmode="numeric" min="15" max="100" placeholder="Ex.: 60"></label>
+            </div>
+            <div id="planResult" class="plan-result"></div>
+          </div>
+        </div>
+        <p class="disclaimer"><i data-icon="info" class=""></i><span>Valores apenas sugeridos, como referência. Cada pessoa tem uma realidade diferente (dívidas, filhos, aluguel, saúde) e esses números não servem para todo mundo. Não é recomendação de investimento. As contas consideram um rendimento de 4% ao ano acima da inflação e estão em valores de hoje.</span></p>
       </div>
     </section>
 
@@ -182,7 +226,7 @@
           <details class="g-item"><summary><i data-icon="hand-coins" class=""></i><span>Gastos de terceiros</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Se alguém usou o seu cartão, lance a compra como despesa com a tag <b>Terceiros</b> (dá para anotar quem foi). Quando a pessoa devolver, lance uma <b>receita</b> com a tag <b>Devolução de terceiros</b>. A caixinha <b>Recebido de terceiros</b> soma essas devoluções e os reembolsos.</p></div></details>
           <details class="g-item"><summary><i data-icon="house" class=""></i><span>A tela de Início</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ul><li><b>Cartão verde</b>: o saldo que ainda sobra no mês, com entradas e saídas. Toque em Entradas ou Saídas para ver a lista.</li><li><b>Caixinhas</b>: quanto saiu no cartão, em faturas, em Pix/dinheiro, nas despesas fixas e quanto voltou de terceiros. Toque para ver os lançamentos.</li><li><b>Onde estou gastando</b>: gráfico por categoria; ordene por valor ou em ordem alfabética.</li><li>Use as setas do mês para ver outros meses.</li></ul></div></details>
           <details class="g-item"><summary><i data-icon="list" class=""></i><span>Lançamentos (fluxo de caixa)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Mostra o mês como um fluxo de caixa: <b>Entradas</b> em cima, <b>Saídas</b> embaixo e o <b>saldo do mês</b> no fim. Ordene por <b>data</b>, <b>valor</b> ou <b>A–Z</b> (toque de novo para inverter), filtre por tipo ou tag e busque pela descrição. Toque em um lançamento para editar.</p></div></details>
-          <details class="g-item"><summary><i data-icon="chart-column" class=""></i><span>Gráficos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Barras com os 12 meses do ano. Escolha <b>Receitas</b>, <b>Despesas</b> ou <b>Saldo restante</b> e toque em um mês para ver o valor. Embaixo aparecem o total do ano e a média por mês.</p></div></details>
+          <details class="g-item"><summary><i data-icon="chart-column" class=""></i><span>Gráficos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Barras com os 12 meses do ano. Escolha <b>Receitas</b>, <b>Despesas</b> ou <b>Saldo restante</b> e toque em um mês para ver o valor. Embaixo aparecem o total do ano e a média por mês.</p><p>Em <b>Planejamento</b> o app sugere como dividir o salário (50% contas fixas, 30% lazer, 20% investimentos), compara com as suas despesas fixas de verdade, mostra a reserva de emergência e quanto você precisaria juntar para viver de renda, com base na sua idade.</p></div></details>
           <details class="g-item"><summary><i data-icon="sheet" class=""></i><span>Excel e backup</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes</b> (botão redondo no topo): <b>Exportar para Excel</b> gera uma planilha com todos os lançamentos. <b>Salvar backup</b> guarda uma cópia que pode ser restaurada depois, por exemplo ao trocar de celular.</p></div></details>
           <details class="g-item"><summary><i data-icon="lock" class=""></i><span>PIN e palavra de segurança</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes → Segurança</b> você cria um PIN de 4 dígitos e uma palavra de segurança. Se esquecer o PIN, toque em <b>"Esqueci o PIN"</b> e use a palavra para criar outro.</p></div></details>
           <details class="g-item"><summary><i data-icon="shield" class=""></i><span>Seus dados</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Tudo fica guardado só neste aparelho; nada vai para a internet. Por isso, faça um backup de vez em quando. Atenção: no iPhone, o site aberto no Safari e o app instalado na tela de início guardam dados separados; use sempre o app instalado.</p></div></details>
@@ -247,7 +291,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V9 · atualizado em 14/12/2026</p>
+      <p class="version">Minhas Finanças · V10 · atualizado em 14/12/2026</p>
     </section>
   </main>
 

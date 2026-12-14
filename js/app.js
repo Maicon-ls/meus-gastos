@@ -538,9 +538,95 @@
   // garante que os lançamentos fixos existam até dezembro do ano do gráfico (sem limite de anos)
   async function showChartsYear() {
     const year = state.chartYear || Number(state.month.slice(0, 4));
-    renderCharts();
-    if (await ensureRecurring(year + '-12')) { state.all = await Store.listTransactions(); state.tx = state.all.filter((t) => !t.skipped); renderCharts(); }
+    renderCharts(); if (state.chartMode === 'plan') renderPlan();
+    if (await ensureRecurring(year + '-12')) { state.all = await Store.listTransactions(); state.tx = state.all.filter((t) => !t.skipped); renderCharts(); if (state.chartMode === 'plan') renderPlan(); }
   }
+
+  /* ---------------- Planejamento ---------------- */
+  const PLAN_MULT = 300;            // patrimônio = salário × 300 (regra dos 4% ao ano)
+  const PLAN_REAL = 0.04;           // rendimento real ao ano
+  const PLAN_RM = Math.pow(1 + PLAN_REAL, 1 / 12) - 1;
+  function planSalary() {
+    const sal = (mk) => sum(state.tx.filter((t) => t.type === 'receita' && t.tag === 'salario' && t.date.slice(0, 7) === mk));
+    const now = monthKey(new Date());
+    let v = sal(now), mk = now;
+    if (!v) {
+      const ks = [...new Set(state.tx.filter((t) => t.type === 'receita' && t.tag === 'salario' && t.date.slice(0, 7) <= now).map((t) => t.date.slice(0, 7)))].sort();
+      if (ks.length) { mk = ks[ks.length - 1]; v = sal(mk); }
+    }
+    return { v, mk };
+  }
+  function planFixedReal(mk) { return sum(state.tx.filter((t) => t.type === 'despesa' && t.fixed && t.date.slice(0, 7) === mk)); }
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  function renderPlan() {
+    const { v: sal, mk } = planSalary();
+    const r = $('#planBase');
+    $('#planEmpty').classList.toggle('hidden', !!sal);
+    $('#planBody').classList.toggle('hidden', !sal);
+    $('.plan-base').classList.toggle('hidden', !sal);
+    if (!sal) return;
+    if (Number(r.max) !== sal) { r.max = sal; r.value = sal; }
+    const base = Number(r.value);
+    $('#planBaseVal').textContent = money(base);
+    $('#planBaseMax').textContent = money(sal);
+    r.style.setProperty('--p', (sal ? base / sal * 100 : 0) + '%');
+    const fixReal = planFixedReal(mk);
+    const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.3), inv = Math.round(base * 0.2);
+    $('#planSplit').innerHTML = [
+      ['house', 'Contas fixas', '50%', fixIdeal, 'fix'],
+      ['sparkles', 'Lazer e desejos', '30%', lazer, 'laz'],
+      ['piggy-bank', 'Investir todo mês', '20%', inv, 'inv'],
+    ].map(([ic, l, p, v, c]) => `<div class="sp ${c}"><span class="sico">${icon(ic)}</span><div><b>${l}</b><small>${p} do salário</small></div><span class="num">${money(v)}</span></div>`).join('');
+    const diff = fixReal - fixIdeal, w = Math.max(fixReal, fixIdeal) || 1;
+    let st;
+    if (!fixReal) st = `<p class="st"><span class="tagst neutral">Sem dados</span> Marque suas contas como <b>fixas</b> para comparar.</p>`;
+    else if (diff <= 0) st = `<p class="st"><span class="tagst ok">Dentro do sugerido</span> Suas contas fixas usam ${pct(fixReal, base)}% do salário. Sobram ${money(-diff)} dentro da faixa.</p>`;
+    else st = `<p class="st"><span class="tagst bad">Acima do sugerido</span> Suas contas fixas usam ${pct(fixReal, base)}% do salário, ${money(diff)} acima dos 50%.</p>`;
+    $('#planFixed').innerHTML = `<h3>Contas fixas: sugerido x atual</h3>
+      <div class="cmp"><span>Sugerido</span><div class="trk"><i style="width:${fixIdeal / w * 100}%" class="ideal"></i></div><b>${money(fixIdeal)}</b></div>
+      <div class="cmp"><span>Atual</span><div class="trk"><i style="width:${fixReal / w * 100}%" class="${diff > 0 ? 'over' : 'real'}"></i></div><b>${money(fixReal)}</b></div>${st}
+      <small class="muted">Atual = despesas marcadas como fixas em ${monthLabel(mk).toLowerCase()}.</small>`;
+    const rb = state.settings.planReserve === 'fixos' ? 'fixos' : 'salario';
+    $$('#planReserveBase button').forEach((b) => b.classList.toggle('active', b.dataset.r === rb));
+    const resBase = rb === 'fixos' ? fixReal : base;
+    $('#planReserve').textContent = money(resBase * 6);
+    $('#planReserveHint').textContent = rb === 'fixos'
+      ? (fixReal ? `6 × ${money(fixReal)} de gastos fixos por mês.` : 'Marque suas contas como fixas para calcular por elas.')
+      : `6 × ${money(base)} de salário.`;
+    const goal = base * PLAN_MULT;
+    $('#planGoal').textContent = money(goal);
+    $('#planGoalHint').textContent = `${money(base)} × ${PLAN_MULT}. Rendendo 4% ao ano acima da inflação, esse valor paga ${money(base)} por mês para sempre.`;
+    const age = Number(state.settings.planAge) || 0, ret = Number(state.settings.planRetire) || 0;
+    if (document.activeElement !== $('#planAge')) $('#planAge').value = age || '';
+    if (document.activeElement !== $('#planRetire')) $('#planRetire').value = ret || '';
+    const out = $('#planResult');
+    if (!age || !ret) { out.innerHTML = `<p class="muted">Preencha sua idade e com quantos anos quer parar de trabalhar para ver quanto investir por mês.</p>`; return; }
+    if (ret <= age) { out.innerHTML = `<p class="muted">A idade para parar precisa ser maior que a idade de hoje.</p>`; return; }
+    if (!base) { out.innerHTML = `<p class="muted">Escolha um salário maior que zero na barra acima.</p>`; return; }
+    const n = (ret - age) * 12, g = Math.pow(1 + PLAN_RM, n);
+    const need = Math.round(goal * PLAN_RM / (g - 1));
+    const reachMonths = Math.log(1 + goal * PLAN_RM / inv) / Math.log(1 + PLAN_RM);
+    const reachAge = Math.ceil(age + reachMonths / 12);
+    let cls, title, txt;
+    if (need <= inv) { cls = 'ok'; title = 'Atingível'; txt = `Investindo os 20% sugeridos (${money(inv)} por mês) você chega lá${reachAge < ret ? `, e até antes: por volta dos ${reachAge} anos` : ''}.`; }
+    else if (need <= base * 0.35) { cls = 'mid'; title = 'Atingível com esforço'; txt = `Seria preciso investir ${pct(need, base)}% do salário, acima dos 20% sugeridos. Com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos.`; }
+    else { cls = 'bad'; title = 'Difícil no prazo escolhido'; txt = `Seria preciso investir ${pct(need, base)}% do salário. Com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos. Vale pensar em um prazo maior ou um valor menor.`; }
+    out.innerHTML = `<div class="need"><span>Para chegar lá aos ${ret} anos, invista por mês</span><b>${money(need)}</b><small>${pct(need, base)}% do salário, por ${ret - age} anos</small></div>
+      <div class="verdict ${cls}"><b>${title}</b><span>${txt}</span></div>`;
+  }
+  $('#planBase').addEventListener('input', renderPlan);
+  $('#planReserveBase').onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; state.settings.planReserve = b.dataset.r; renderPlan(); await Store.saveSettings(state.settings); };
+  ['planAge', 'planRetire'].forEach((id) => $('#' + id).addEventListener('input', async (e) => {
+    const v = parseInt(e.target.value, 10); state.settings[id] = v > 0 && v < 120 ? v : null; renderPlan(); await Store.saveSettings(state.settings);
+  }));
+  $('#chartMode').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.chartMode = b.dataset.m;
+    $$('#chartMode button').forEach((x) => x.classList.toggle('active', x === b));
+    $('#chartsMonthly').classList.toggle('hidden', state.chartMode === 'plan');
+    $('#chartsPlan').classList.toggle('hidden', state.chartMode !== 'plan');
+    if (state.chartMode === 'plan') renderPlan();
+  };
   $('#prevYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) - 1; showChartsYear(); };
   $('#nextYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) + 1; showChartsYear(); };
   $('#catSort').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.catSort = b.dataset.sort; renderHome(); };

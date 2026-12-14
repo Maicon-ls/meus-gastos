@@ -15,3 +15,4 @@ celular e não são afetados.
 | V7     | b8baa8b | Tudo da V7 anterior + tela de boas-vindas antes do PIN (pergunta o nome na primeira vez), aba Ajuda com resumo e guia completo ("Saiba mais"), teclado do PIN estilo discador (transparente) e aviso de PIN errado em destaque |
 | V7 (antes da capa) | b157c03 | V7 sem boas-vindas/Ajuda: "Já está pago" desmarcado; "Recebido de terceiros"; fixos sem limite |
 | V8     | 09cdb62 | PIN primeiro e depois boas-vindas; "Olá, nome" com "Seja bem-vindo(a)" embaixo; frase "Seu dinheiro organizado em poucos minutos."; mais espaço em Gráficos e Ajuda; ícones de Cartão/Faturas/Pix/Fixas em cinza claro |
+| V9     | 2f72b8d | "Sobra" virou "Saldo restante" nos gráficos; mais espaço no topo de Ajustes; data da última atualização ao lado da versão |

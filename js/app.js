@@ -636,7 +636,8 @@
     else { cls = 'bad'; title = 'Difícil no prazo escolhido'; txt = `Seria preciso investir ${pct(need, base)}% do salário. Só com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos, ${extra} ${extra === 1 ? 'ano' : 'anos'} depois do que planejou.`; }
     const fv = (pm) => Math.round(pm * (g - 1) / PLAN_RM);
     const have = fv(inv);
-    const realLine = invReal && invReal !== inv ? `<div class="pj-row"><span>Mantendo o que você investe hoje (${money(invReal)} por mês)</span><b>${money(fv(invReal))}</b><small>${pct(fv(invReal), goal)}% da meta</small></div>` : '';
+    const realLine = invReal ? `<div class="pj-row real"><span>Com o que você investe hoje (${money(invReal)} por mês) dos ${age} aos ${ret} anos</span><b>${money(fv(invReal))}</b><small>${pct(fv(invReal), goal)}% da meta · rende cerca de ${money(Math.round(fv(invReal) * 0.04 / 12))} por mês</small></div>`
+      : `<div class="pj-row real empty"><span>Lance o que você guarda todo mês como <b>Investimento</b> para ver quanto ele vai render.</span></div>`;
     out.innerHTML = `<div class="need"><span>Para chegar lá aos ${ret} anos, invista por mês</span><b>${money(need)}</b><small>${pct(need, base)}% do salário, por ${ret - age} anos</small></div>
       <div class="verdict ${cls}"><b>${title}</b><span>${txt}</span></div>
       <div class="proj"><h3>Quanto você terá aos ${ret} anos</h3>

@@ -543,3 +543,4 @@ small.muted, p.muted { color: var(--muted); font-size: 13px; line-height: 1.5; d
 .pj-row span { display: block; font-size: 13px; color: var(--muted); line-height: 1.4; }
 .pj-row b { display: block; font-size: 22px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; color: var(--primary-2); }
 .pj-row small { font-size: 12px; color: var(--muted); }
+.pj-row.real b { color: #2F6F5E; } .pj-row.empty span { margin: 0; }

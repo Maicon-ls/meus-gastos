@@ -710,12 +710,12 @@
     const fv = (pm) => Math.round(pm * (g - 1) / RM) + curFV;
     const rende = (v) => money(Math.round(v * ri.real / 12));
     const have = fv(inv);
-    const realLine = invReal ? `<div class="pj-row real"><span>Com o que você investe hoje (${money(invReal)} por mês) dos ${age} aos ${ret} anos</span><b>${money(fv(invReal))}</b><small>${pct(fv(invReal), goal)}% da meta · rende cerca de ${rende(fv(invReal))} por mês</small></div>`
+    const realLine = invReal ? `<div class="pj-row real"><span>Com o que você investe hoje (${money(invReal)} por mês) dos ${age} aos ${ret} anos</span><b>${money(fv(invReal))}</b><small>${pct(fv(invReal), goal)}% da meta · rende cerca de ${rende(fv(invReal))} por mês${cur ? ` · já soma os ${money(cur)} que você tem` : ''}</small></div>`
       : `<div class="pj-row real empty"><span>Lance o que você guarda todo mês como <b>Investimento</b> para ver quanto ele vai render.</span></div>`;
     out.innerHTML = `<div class="need"><span>Para chegar lá aos ${ret} anos, invista por mês</span><b>${money(need)}</b><small>${need ? `${pct(need, base)}% do salário, por ${ret - age} anos` : 'O que você já tem investido chega lá sozinho'}${cur ? `, contando os ${money(cur)} que você já tem` : ''}</small></div>
       <div class="verdict ${cls}"><b>${title}</b><span>${txt}</span></div>
-      <div class="proj"><h3>Quanto você terá aos ${ret} anos</h3>${cur ? `<div class="pj-row cur"><span>O que você já tem (${money(cur)}) rendendo até os ${ret} anos</span><b>${money(curFV)}</b><small>já somado nas linhas abaixo</small></div>` : ''}
-        <div class="pj-row"><span>Investindo os 20% (${money(inv)} por mês) dos ${age} aos ${ret} anos</span><b>${money(have)}</b><small>${pct(have, goal)}% da meta · rende cerca de ${rende(have)} por mês</small></div>${realLine}
+      <div class="proj"><h3>Quanto você terá aos ${ret} anos</h3>
+        <div class="pj-row"><span>Investindo os 20% (${money(inv)} por mês) dos ${age} aos ${ret} anos</span><b>${money(have)}</b><small>${pct(have, goal)}% da meta · rende cerca de ${rende(have)} por mês${cur ? ` · já soma os ${money(cur)} que você tem` : ''}</small></div>${realLine}
       </div>`;
   }
   $('#planBase').addEventListener('input', renderPlan);

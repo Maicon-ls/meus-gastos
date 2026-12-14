@@ -763,7 +763,7 @@
     await new Promise((r) => setTimeout(r, 120));
     if (pinMode === 'unlock') {
       if (await hash(pinBuf, state.settings.pinSalt) === state.settings.pinHash) {
-        $('#lock').classList.add('hidden'); sessionStorage.setItem('mg.unlocked', '1');
+        $('#lock').classList.add('hidden'); sessionStorage.setItem('mg.unlocked', '1'); maybeWelcome();
         if (!state.settings.recHash && !sessionStorage.getItem('mg.recAsked')) { sessionStorage.setItem('mg.recAsked', '1'); setTimeout(() => setRecovery(true), 300); }
       }
       else { state.pinFails = (state.pinFails || 0) + 1; shake(`PIN incorreto. Tente de novo${state.pinFails >= 3 ? ' ou toque em "Esqueci o PIN"' : ''}.`); }
@@ -773,7 +773,7 @@
       const salt = Store.uid();
       state.settings.pinSalt = salt; state.settings.pinHash = await hash(pinBuf, salt);
       await Store.saveSettings(state.settings); sessionStorage.setItem('mg.unlocked', '1');
-      $('#lock').classList.add('hidden'); renderSettings(); toast('PIN definido ✓');
+      $('#lock').classList.add('hidden'); renderSettings(); toast('PIN definido ✓'); maybeWelcome();
       if (!state.settings.recHash) await setRecovery(true);
     }
   };
@@ -868,7 +868,8 @@
   function showWelcome() {
     const first = !state.settings.onboarded;
     const name = (state.settings.name || '').trim();
-    $('#wTitle').textContent = first ? 'Olá! Boas-vindas' : (name ? `Olá, ${name}! Boas-vindas` : 'Olá! Boas-vindas de volta');
+    $('#wTitle').textContent = (!first && name) ? `Olá, ${name}` : 'Olá!';
+    $('#wSub').textContent = (!first && !name) ? 'Que bom ter você de volta' : 'Seja bem-vindo(a)';
     $('#wNameBox').classList.toggle('hidden', !first);
     if (first) $('#wName').value = name;
     $('#welcome').classList.remove('hidden');
@@ -883,8 +884,8 @@
     }
     sessionStorage.setItem('mg.welcomed', '1');
     $('#welcome').classList.add('hidden');
-    if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
   });
+  function maybeWelcome() { if (!sessionStorage.getItem('mg.welcomed')) showWelcome(); }
   $('#helpMore').onclick = () => {
     const g = $('#guide'), open = g.classList.toggle('hidden') === false;
     $('#helpMore').innerHTML = open ? icon('chevron-down') + ' Mostrar menos' : icon('book-open') + ' Saiba mais';
@@ -892,8 +893,8 @@
   };
 
   reload().then(() => {
-    if (!sessionStorage.getItem('mg.welcomed')) showWelcome();
-    else if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
+    if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
+    else maybeWelcome();
   });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
 })();

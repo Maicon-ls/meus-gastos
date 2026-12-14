@@ -449,3 +449,10 @@ body[data-view=charts] .monthbar, body[data-view=settings] .monthbar { display: 
 .g-body ul, .g-body ol { margin: 0 0 8px; padding-left: 18px; }
 .g-body li { margin-bottom: 4px; }
 body[data-view=help] .monthbar { display: none; }
+
+/* V8: boas-vindas em duas linhas, espaço abaixo do Olá, ícones neutros */
+.welcome h1 { margin-bottom: -6px; }
+.w-sub { font-size: 20px; font-weight: 600; color: var(--primary-2); }
+body[data-view=charts] main, body[data-view=help] main { padding-top: 18px; }
+.stats .stat.neutral .sico { background: #EEF0EF; color: #7A8580; }
+.stats .stat.neutral .sico svg { stroke: #7A8580; }

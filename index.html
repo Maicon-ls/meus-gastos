@@ -23,8 +23,9 @@
     <form class="welcome-box" id="welcomeForm" autocomplete="off">
       <div class="w-logo"><i data-icon="wallet" class=""></i></div>
       <div class="w-app">Minhas Finanças</div>
-      <h1 id="wTitle">Olá! Boas-vindas</h1>
-      <p class="w-tag">Seu dinheiro organizado em poucos toques: veja para onde ele vai e decida para onde ele deve ir.</p>
+      <h1 id="wTitle">Olá!</h1>
+      <div class="w-sub" id="wSub">Seja bem-vindo(a)</div>
+      <p class="w-tag">Seu dinheiro organizado em poucos minutos.</p>
       <div id="wNameBox" class="hidden">
         <label for="wName">Como você quer ser chamada(o)?</label>
         <input id="wName" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
@@ -77,10 +78,10 @@
       </div>
 
       <div class="stats">
-        <button class="stat" data-filter="cartao"><span class="sico"><i data-icon="credit-card" class=""></i></span><span class="label">Cartão</span><span class="num" id="sumCard">R$ 0,00</span></button>
-        <button class="stat" data-filter="fatura"><span class="sico"><i data-icon="receipt" class=""></i></span><span class="label">Faturas</span><span class="num" id="sumBills">R$ 0,00</span></button>
-        <button class="stat" data-filter="pixdin"><span class="sico"><i data-icon="banknote" class=""></i></span><span class="label">Pix / Dinheiro</span><span class="num" id="sumOther">R$ 0,00</span></button>
-        <button class="stat" data-filter="fixa"><span class="sico"><i data-icon="repeat" class=""></i></span><span class="label">Despesas fixas</span><span class="num" id="sumFixed">R$ 0,00</span></button>
+        <button class="stat neutral" data-filter="cartao"><span class="sico"><i data-icon="credit-card" class=""></i></span><span class="label">Cartão</span><span class="num" id="sumCard">R$ 0,00</span></button>
+        <button class="stat neutral" data-filter="fatura"><span class="sico"><i data-icon="receipt" class=""></i></span><span class="label">Faturas</span><span class="num" id="sumBills">R$ 0,00</span></button>
+        <button class="stat neutral" data-filter="pixdin"><span class="sico"><i data-icon="banknote" class=""></i></span><span class="label">Pix / Dinheiro</span><span class="num" id="sumOther">R$ 0,00</span></button>
+        <button class="stat neutral" data-filter="fixa"><span class="sico"><i data-icon="repeat" class=""></i></span><span class="label">Despesas fixas</span><span class="num" id="sumFixed">R$ 0,00</span></button>
         <button class="stat" data-filter="terceiros"><span class="sico"><i data-icon="hand-coins" class=""></i></span><span class="label">Recebido de terceiros</span><span class="num" id="sumThird">R$ 0,00</span><span class="sub hidden" id="thirdSub"></span></button>
       </div>
 
@@ -246,7 +247,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V7</p>
+      <p class="version">Minhas Finanças · V8</p>
     </section>
   </main>
 

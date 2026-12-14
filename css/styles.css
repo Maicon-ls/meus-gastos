@@ -456,3 +456,8 @@ body[data-view=help] .monthbar { display: none; }
 body[data-view=charts] main, body[data-view=help] main { padding-top: 18px; }
 .stats .stat.neutral .sico { background: #EEF0EF; color: #7A8580; }
 .stats .stat.neutral .sico svg { stroke: #7A8580; }
+
+/* V9: mais espaço no topo de Ajustes */
+body[data-view=settings] main { padding-top: 18px; }
+.settings-head { margin-bottom: 18px; }
+#chartKind button { font-size: 14px; white-space: nowrap; padding-left: 4px; padding-right: 4px; }

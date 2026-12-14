@@ -524,7 +524,7 @@
         <span class="area"><span class="z" style="top:${base}%"></span><span class="b" style="top:${top}%;height:${Math.max(h, v ? 1.5 : 0)}%;background:${color(v)}"></span></span>
         <span class="m">${MES[i]}</span></button>`;
     }).join('');
-    const label = kind === 'receita' ? 'Receitas' : kind === 'despesa' ? 'Despesas' : 'Sobra';
+    const label = kind === 'receita' ? 'Receitas' : kind === 'despesa' ? 'Despesas' : 'Saldo restante';
     $('#chartSelLabel').textContent = `${label} em ${MES_LONGO[state.chartSel]} de ${year}`;
     $('#chartSelValue').textContent = money(vals[state.chartSel]);
     $('#chartSelValue').style.color = kind === 'despesa' || vals[state.chartSel] < 0 ? 'var(--out)' : 'var(--in)';

@@ -162,24 +162,45 @@
     }).sort(sortTx);
   }
 
+  // Lançamentos em formato de fluxo de caixa: Entradas em cima, Saídas embaixo, saldo no fim
+  function sortForList(list) {
+    const by = state.listSort || 'data', dir = state.listDir || 1;
+    const cmp = {
+      data: (a, b) => a.date.localeCompare(b.date) || (a.createdAt || '').localeCompare(b.createdAt || ''),
+      valor: (a, b) => a.amount - b.amount,
+      az: (a, b) => (a.description || a.company || '').localeCompare(b.description || b.company || '', 'pt-BR', { sensitivity: 'base' }),
+    }[by];
+    return list.slice().sort((a, b) => cmp(a, b) * dir);
+  }
   function renderList() {
     const sel = $('#filterTag'), cur = state.filter.tag;
     sel.innerHTML = '<option value="">Todas as tags</option>' + state.tags.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
     sel.value = cur;
-    const list = filteredList();
-    const tin = sum(list.filter((t) => t.type === 'receita')), tout = sum(list.filter((t) => t.type === 'despesa'));
-    $('#listTotal').textContent = `${list.length} lançamento(s) · Entradas ${money(tin)} · Saídas ${money(tout)}`;
-    let html = '', lastDay = '';
-    list.forEach((t) => {
-      if (t.date !== lastDay) {
-        lastDay = t.date;
-        const [y, m, d] = t.date.split('-').map(Number);
-        html += `<li class="day">${new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'short' })}</li>`;
-      }
-      html += txHtml(t);
+    const by = state.listSort || 'data', dir = state.listDir || 1;
+    $$('#listSort button').forEach((b) => {
+      const on = b.dataset.sort === by;
+      b.classList.toggle('active', on);
+      const base = { data: 'Data', valor: 'Valor', az: 'A–Z' }[b.dataset.sort];
+      b.textContent = !on ? base : by === 'az' ? (dir === 1 ? 'A–Z' : 'Z–A') : base + (dir === 1 ? ' ↑' : ' ↓');
     });
+    const list = filteredList();
+    const ins = sortForList(list.filter((t) => t.type === 'receita')), outs = sortForList(list.filter((t) => t.type === 'despesa'));
+    const tin = sum(ins), tout = sum(outs);
+    $('#listTotal').textContent = `${list.length} lançamento(s) em ${monthLabel(state.month)}`;
+    const dd = (t) => t.date.slice(8, 10) + '/' + t.date.slice(5, 7);
+    const row = (t) => txHtml(t).replace(/(<li class="tx"[^>]*>)/, `$1<div class="when">${dd(t)}</div>`);
+    let html = '';
+    if (ins.length) html += `<li class="flow-head in"><span>Entradas</span><span>${money(tin)}</span></li>` + ins.map(row).join('');
+    if (outs.length) html += `<li class="flow-head out"><span>Saídas</span><span>− ${money(tout)}</span></li>` + outs.map(row).join('');
+    if (ins.length || outs.length) html += `<li class="flow-total ${tin - tout < 0 ? 'neg' : ''}"><span>Saldo do mês</span><span>${money(tin - tout)}</span></li>`;
     $('#fullList').innerHTML = html || '<li class="empty">Nada encontrado</li>';
   }
+  $('#listSort').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ((state.listSort || 'data') === b.dataset.sort) state.listDir = -(state.listDir || 1);
+    else { state.listSort = b.dataset.sort; state.listDir = b.dataset.sort === 'valor' ? -1 : 1; }
+    renderList();
+  };
 
   function renderSettings() {
     ['despesa', 'receita'].forEach((type) => {

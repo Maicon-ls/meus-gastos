@@ -111,6 +111,14 @@
         </div>
         <select id="filterTag"><option value="">Todas as tags</option></select>
       </div>
+      <div class="sortbar">
+        <span class="label">Ordenar por</span>
+        <div class="sortsel wide" id="listSort" role="group" aria-label="Ordenar lançamentos">
+          <button type="button" data-sort="data" class="active">Data</button>
+          <button type="button" data-sort="valor">Valor</button>
+          <button type="button" data-sort="az">A–Z</button>
+        </div>
+      </div>
       <div class="list-total" id="listTotal"></div>
       <ul class="tx-list" id="fullList"></ul>
     </section>
@@ -191,7 +199,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V5</p>
+      <p class="version">Minhas Finanças · V6</p>
     </section>
   </main>
 

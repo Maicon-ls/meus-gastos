@@ -579,12 +579,13 @@
     $('#planBaseHint').textContent = `Salário de ${monthLabel(mk).toLowerCase()}. A conta se refaz sozinha quando um novo salário é lançado.`;
     r.style.setProperty('--p', (sal ? base / sal * 100 : 0) + '%');
     const fixReal = planFixedReal(mk);
-    const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.3), inv = Math.round(base * 0.2);
+    const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.3), inv = Math.round(base * 0.2), doa = Math.round(base * 0.1);
     $('#planSplit').innerHTML = [
       ['house', 'Contas fixas', '50%', fixIdeal, 'fix'],
       ['sparkles', 'Lazer e desejos', '30%', lazer, 'laz'],
       ['piggy-bank', 'Investir todo mês', '20%', inv, 'inv'],
-    ].map(([ic, l, p, v, c]) => `<div class="sp ${c}"><span class="sico">${icon(ic)}</span><div><b>${l}</b><small>${p} do salário</small></div><span class="num">${money(v)}</span></div>`).join('');
+    ].map(([ic, l, p, v, c]) => `<div class="sp ${c}"><span class="sico">${icon(ic)}</span><div><b>${l}</b><small>${p} do salário</small></div><span class="num">${money(v)}</span></div>`).join('') +
+      `<div class="sp doa"><span class="sico">${icon('hand-heart')}</span><div><b>Doação</b><small>10% do salário, à parte dos 100% acima</small></div><span class="num">${money(doa)}</span></div>`;
     const diff = fixReal - fixIdeal, w = Math.max(fixReal, fixIdeal) || 1;
     let st;
     if (!fixReal) st = `<p class="st"><span class="tagst neutral">Sem dados</span> Marque suas contas como <b>fixas</b> para comparar.</p>`;

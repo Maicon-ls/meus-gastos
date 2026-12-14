@@ -513,3 +513,13 @@ small.muted, p.muted { color: var(--muted); font-size: 13px; line-height: 1.5; d
 #planReserveBase { background: #E6EBE8; }
 .ages label { justify-content: flex-end; }
 .pb-hint { margin-top: 8px; font-size: 12px; }
+
+/* V12: doação e mais respiro na comparação das contas fixas */
+.split .sp.doa .sico { background: #FCEFF1; color: #C2566A; }
+.split .sp.doa { border-top: 1px dashed var(--line); }
+.fixcmp { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+#chartsPlan .fixcmp h3 { margin: 16px 0 16px; letter-spacing: .3px; }
+.cmp { grid-template-columns: 76px 1fr auto; gap: 12px; margin-bottom: 14px; }
+.st { margin: 18px 0 10px; line-height: 1.6; }
+.st .tagst { display: table; margin: 0 0 8px; }
+.fixcmp small.muted { margin-top: 4px; }

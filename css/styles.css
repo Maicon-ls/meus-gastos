@@ -512,3 +512,4 @@ small.muted, p.muted { color: var(--muted); font-size: 13px; line-height: 1.5; d
 #planReserveBase button.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(5,31,32,.08); }
 #planReserveBase { background: #E6EBE8; }
 .ages label { justify-content: flex-end; }
+.pb-hint { margin-top: 8px; font-size: 12px; }

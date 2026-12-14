@@ -172,10 +172,11 @@
             <div class="pb-row"><span>Salário considerado</span><b id="planBaseVal">R$ 0,00</b></div>
             <input type="range" id="planBase" min="0" max="0" step="1000" value="0" aria-label="Salário considerado">
             <div class="pb-ends"><span>R$ 0</span><span id="planBaseMax">R$ 0,00</span></div>
+            <small class="muted pb-hint" id="planBaseHint"></small>
           </div>
         </div>
         <div class="card plan-empty hidden" id="planEmpty">
-          <p>Lance o seu salário como <b>Receita</b> com a tag <b>Salário</b> para ver o planejamento.</p>
+          <p>Não encontrei nenhum salário. Lance o seu salário como <b>Receita</b>, com a tag <b>Salário</b> ou com "Salário" na descrição, para ver o planejamento.</p>
         </div>
         <div id="planBody">
           <div class="card">
@@ -200,7 +201,7 @@
             <div id="planResult" class="plan-result"></div>
           </div>
         </div>
-        <p class="disclaimer"><i data-icon="info" class=""></i><span>Valores apenas sugeridos, como referência. Cada pessoa tem uma realidade diferente (dívidas, filhos, aluguel, saúde) e esses números não servem para todo mundo. Não é recomendação de investimento. As contas consideram um rendimento de 4% ao ano acima da inflação e estão em valores de hoje.</span></p>
+        <p class="disclaimer"><i data-icon="info" class=""></i><span>Valores apenas sugeridos, como referência. Cada pessoa tem uma realidade diferente (dívidas, filhos, aluguel, saúde) e esses números não servem para todo mundo. Não é recomendação de investimento. As contas consideram um rendimento de 4% ao ano acima da inflação. Os valores estão "em dinheiro de hoje" (<span id="planToday"></span>): no futuro os números serão maiores por causa da inflação, mas vão comprar o mesmo que esses valores compram hoje. Tudo é recalculado sozinho toda vez que você abre esta tela.</span></p>
       </div>
     </section>
 
@@ -291,7 +292,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V10 · atualizado em 14/12/2026</p>
+      <p class="version">Minhas Finanças · V11 · atualizado em 14/12/2026</p>
     </section>
   </main>
 

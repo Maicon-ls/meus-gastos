@@ -547,12 +547,17 @@
   const PLAN_REAL = 0.04;           // rendimento real ao ano
   const PLAN_RM = Math.pow(1 + PLAN_REAL, 1 / 12) - 1;
   function planSalary() {
-    const sal = (mk) => sum(state.tx.filter((t) => t.type === 'receita' && t.tag === 'salario' && t.date.slice(0, 7) === mk));
+    const isSal = (t) => t.type === 'receita' && t.tag !== 'reembolso' && t.tag !== 'terceiros-in' &&
+      (t.tag === 'salario' || norm(tagById(t.tag).name).includes(' salario') || norm(t.description).includes(' salario'));
+    const all = state.tx.filter(isSal);
+    const sal = (mk) => sum(all.filter((t) => t.date.slice(0, 7) === mk));
     const now = monthKey(new Date());
     let v = sal(now), mk = now;
     if (!v) {
-      const ks = [...new Set(state.tx.filter((t) => t.type === 'receita' && t.tag === 'salario' && t.date.slice(0, 7) <= now).map((t) => t.date.slice(0, 7)))].sort();
-      if (ks.length) { mk = ks[ks.length - 1]; v = sal(mk); }
+      const ks = [...new Set(all.map((t) => t.date.slice(0, 7)))].sort();
+      const past = ks.filter((k) => k <= now);
+      mk = past.length ? past[past.length - 1] : ks[0];
+      if (mk) v = sal(mk); else mk = now;
     }
     return { v, mk };
   }
@@ -564,11 +569,14 @@
     $('#planEmpty').classList.toggle('hidden', !!sal);
     $('#planBody').classList.toggle('hidden', !sal);
     $('.plan-base').classList.toggle('hidden', !sal);
+    const today = new Date().toLocaleDateString('pt-BR');
+    $('#planToday').textContent = today;
     if (!sal) return;
     if (Number(r.max) !== sal) { r.max = sal; r.value = sal; }
     const base = Number(r.value);
     $('#planBaseVal').textContent = money(base);
     $('#planBaseMax').textContent = money(sal);
+    $('#planBaseHint').textContent = `Salário de ${monthLabel(mk).toLowerCase()}. A conta se refaz sozinha quando um novo salário é lançado.`;
     r.style.setProperty('--p', (sal ? base / sal * 100 : 0) + '%');
     const fixReal = planFixedReal(mk);
     const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.3), inv = Math.round(base * 0.2);

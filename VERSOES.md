@@ -7,4 +7,4 @@ celular e não são afetados.
 | Versão | Commit  | O que tem |
 |--------|---------|-----------|
 | V1     | ca57275 | App original (roxo): lançamentos, tags, parcelas, fixas automáticas, pago/a pagar, lembretes, limpar dados |
-| V2     | (este)  | Visual verde, página inicial reorganizada, ícones de marcas, terceiros nas receitas, listas com "ver todos" |
+| V2     | 90c6bb9 | Visual verde, página inicial reorganizada, ícones de marcas, terceiros nas receitas, listas com "ver todos" |

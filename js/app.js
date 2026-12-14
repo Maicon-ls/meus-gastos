@@ -50,6 +50,7 @@
     renderHome();
     renderList();
     renderSettings();
+    renderCharts();
   }
 
   function sum(list) { return list.reduce((a, t) => a + t.amount, 0); }
@@ -103,11 +104,13 @@
     });
     svg.innerHTML = html;
     $('#donutTotal').textContent = money(tOut);
-    $('#legend').innerHTML = rows.length
-      ? rows.map((r) => `<li data-tag="${esc(r.tag.id)}"><span class="dot" style="background:${r.tag.color}"></span><span class="name">${esc(r.tag.name)}</span><span class="pct">${Math.round((r.v / tOut) * 100)}%</span><span class="val">${money(r.v)}</span></li>`).join('')
+    const legendRows = state.catSort === 'az' ? rows.slice().sort((a, b) => a.tag.name.localeCompare(b.tag.name, 'pt-BR')) : rows;
+    $$('#catSort button').forEach((b) => b.classList.toggle('active', b.dataset.sort === (state.catSort || 'valor')));
+    $('#legend').innerHTML = legendRows.length
+      ? legendRows.map((r) => `<li data-tag="${esc(r.tag.id)}"><span class="dot" style="background:${r.tag.color}"></span><span class="name">${esc(r.tag.name)}</span><span class="pct">${Math.round((r.v / tOut) * 100)}%</span><span class="val">${money(r.v)}</span></li>`).join('')
       : '<li class="empty">Nenhuma despesa neste mês</li>';
 
-    const due = outs.filter((t) => !isPaid(t)).sort((a, b) => a.date.localeCompare(b.date));
+    const due = outs.filter((t) => !isPaid(t)).sort((a, b) => b.amount - a.amount || a.date.localeCompare(b.date));
     $('#dueTotal').textContent = due.length ? money(sum(due)) : '';
     const dueShown = state.expandDue ? due : due.slice(0, 4);
     $('#dueList').innerHTML = due.length ? dueShown.map(txHtml).join('') : '<li class="empty">Tudo pago neste mês ✓</li>';
@@ -115,11 +118,6 @@
     $('#dueMore').textContent = state.expandDue ? 'Mostrar menos' : `Ver todas (${due.length})`;
     $('#dueActions').classList.toggle('hidden', !due.length);
 
-    const all = list.slice().sort(sortTx);
-    const recent = state.expandRecent ? all : all.slice(0, 4);
-    $('#recentList').innerHTML = recent.length ? recent.map(txHtml).join('') : '<li class="empty">Sem lançamentos neste mês</li>';
-    $('#recentMore').classList.toggle('hidden', all.length <= 4);
-    $('#recentMore').textContent = state.expandRecent ? 'Mostrar menos' : `Ver todos do mês (${all.length})`;
   }
 
   function sortTx(a, b) { return b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''); }
@@ -199,9 +197,11 @@
   /* ---------------- Navegação ---------------- */
   function go(view) {
     state.view = view;
+    document.body.dataset.view = view;
     $$('.view').forEach((v) => { const on = v.id === 'view-' + view; v.classList.toggle('active', on); if (on) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); } });
     $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.go === view));
-    $('#fab').classList.toggle('hidden', view === 'settings');
+    $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts');
+    if (view === 'charts') renderCharts();
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', (e) => {
@@ -469,6 +469,50 @@
     if (lg) { state.filter.tag = lg.dataset.tag; state.filter.kind = ''; $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c.dataset.v === '')); renderList(); go('list'); }
   });
 
+  /* ---------------- Gráficos ---------------- */
+  const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const MES_LONGO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  function renderCharts() {
+    const year = state.chartYear || Number(state.month.slice(0, 4));
+    const kind = state.chartKind || 'despesa';
+    $('#yearLabel').textContent = year;
+    $$('#chartKind button').forEach((b) => b.classList.toggle('active', b.dataset.v === kind));
+    const vals = MES.map((_, i) => {
+      const mk = year + '-' + String(i + 1).padStart(2, '0');
+      const l = state.tx.filter((t) => t.date.slice(0, 7) === mk);
+      const ins = sum(l.filter((t) => t.type === 'receita')), outs = sum(l.filter((t) => t.type === 'despesa'));
+      return kind === 'receita' ? ins : kind === 'despesa' ? outs : ins - outs;
+    });
+    const max = Math.max(0, ...vals), min = Math.min(0, ...vals), range = (max - min) || 1;
+    const base = (max / range) * 100; // posição da linha zero, em % a partir do topo
+    const color = (v) => kind === 'receita' ? 'var(--in)' : kind === 'despesa' ? 'var(--out)' : (v < 0 ? 'var(--out)' : 'var(--mid)');
+    const nowMk = monthKey(new Date());
+    if (state.chartSel == null || state.chartSelYear !== year) {
+      state.chartSelYear = year;
+      state.chartSel = Number(nowMk.slice(0, 4)) === year ? Number(nowMk.slice(5)) - 1 : 11;
+    }
+    $('#bars').innerHTML = vals.map((v, i) => {
+      const h = Math.abs(v) / range * 100;
+      const top = v >= 0 ? base - h : base;
+      return `<button type="button" class="col ${i === state.chartSel ? 'sel' : ''}" data-m="${i}" aria-label="${MES_LONGO[i]}: ${money(v)}">
+        <span class="area"><span class="z" style="top:${base}%"></span><span class="b" style="top:${top}%;height:${Math.max(h, v ? 1.5 : 0)}%;background:${color(v)}"></span></span>
+        <span class="m">${MES[i]}</span></button>`;
+    }).join('');
+    const label = kind === 'receita' ? 'Receitas' : kind === 'despesa' ? 'Despesas' : 'Sobra';
+    $('#chartSelLabel').textContent = `${label} em ${MES_LONGO[state.chartSel]} de ${year}`;
+    $('#chartSelValue').textContent = money(vals[state.chartSel]);
+    $('#chartSelValue').style.color = kind === 'despesa' || vals[state.chartSel] < 0 ? 'var(--out)' : 'var(--in)';
+    const total = vals.reduce((a, b) => a + b, 0);
+    const filled = vals.filter((v) => v !== 0).length || 1;
+    $('#chartTotal').textContent = money(total);
+    $('#chartAvg').textContent = money(Math.round(total / filled));
+  }
+  $('#bars').addEventListener('click', (e) => { const c = e.target.closest('.col'); if (!c) return; state.chartSel = Number(c.dataset.m); renderCharts(); });
+  $('#chartKind').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.chartKind = b.dataset.v; renderCharts(); };
+  $('#prevYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) - 1; renderCharts(); };
+  $('#nextYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) + 1; renderCharts(); };
+  $('#catSort').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.catSort = b.dataset.sort; renderHome(); };
+
   /* ---------------- Nome ---------------- */
   $('#saveName').onclick = async () => {
     state.settings.name = $('#userName').value.trim().slice(0, 30);
@@ -477,7 +521,6 @@
 
   /* ---------------- Atalhos e expandir ---------------- */
   $('#dueMore').onclick = () => { state.expandDue = !state.expandDue; renderHome(); };
-  $('#recentMore').onclick = () => { state.expandRecent = !state.expandRecent; renderHome(); };
   $$('[data-filter]').forEach((b) => { b.onclick = () => {
     state.filter.kind = b.dataset.filter; state.filter.tag = '';
     $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c.dataset.v === state.filter.kind));

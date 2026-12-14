@@ -324,3 +324,55 @@ html, body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", 
 .tabbar button span { font-size: 12px; filter: none; opacity: 1; }
 .link { color: var(--primary-2); }
 .due-actions .btn { font-size: 13px; gap: 6px; padding: 10px 8px; }
+
+/* ---------- V4 ---------- */
+.topbar { padding-top: calc(30px + var(--safe-t)); }
+.hello h1 { margin-top: 6px; }
+.monthbar { margin-top: 18px; padding-bottom: 12px; }
+
+/* caixinhas compactas */
+.stats { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.stats .stat { grid-column: span 2; padding: 10px 12px; border-radius: 14px; gap: 6px 8px; grid-template-areas: "ico ico" "label label" "num num"; }
+.stats .stat:nth-child(n+4) { grid-column: span 3; grid-template-areas: "ico label" "num num"; }
+.stats .stat .sico { width: 28px; height: 28px; border-radius: 9px; }
+.stats .stat .sico .i { width: 16px; height: 16px; }
+.stats .stat .label { font-size: 12px; font-weight: 500; line-height: 1.2; }
+.stats .stat .num { font-size: 15px; font-weight: 700; }
+@media (min-width: 700px) { .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } .stats .stat, .stats .stat:nth-child(n+4) { grid-column: span 1; } }
+
+/* contas a pagar com respiro */
+#dueCard .h2row { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+#dueCard .due-total { font-size: 18px; }
+
+/* ordenar categorias */
+.card .h2row h2 { margin: 0; }
+.sortsel { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; gap: 2px; }
+.sortsel button { width: 40px; height: 34px; border: 0; background: none; border-radius: 8px; color: var(--muted); display: grid; place-items: center; }
+.sortsel button.active { background: #fff; color: var(--primary-2); box-shadow: 0 1px 3px rgba(5,31,32,.1); }
+.sortsel .i { width: 18px; height: 18px; }
+
+/* ajustes */
+.settings-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+.settings-head h2 { margin: 0; font-size: 20px; }
+
+/* gráficos */
+.yearsel { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.icon-btn.sm { width: 34px; height: 34px; border-radius: 10px; }
+.icon-btn.sm .i { width: 16px; height: 16px; }
+.seg3 { grid-template-columns: repeat(3, 1fr); margin: 14px 0; }
+.seg3 button.active { background: var(--primary); color: #fff; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.chart-sel { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bars { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 220px; padding-bottom: 22px; }
+.bars .z { position: absolute; left: -2px; right: -2px; height: 1px; background: var(--line); }
+.bars .col { position: relative; border: 0; background: none; padding: 0; display: flex; flex-direction: column; height: 100%; border-radius: 8px; }
+.bars .col .area { position: relative; flex: 1; display: block; }
+.bars .col .b { position: absolute; left: 18%; right: 18%; border-radius: 5px; transition: top .35s, height .35s; opacity: .55; }
+.bars .col.sel .b { opacity: 1; }
+.bars .col .m { position: absolute; bottom: -20px; left: 0; right: 0; font-size: 11px; color: var(--muted); text-align: center; }
+.bars .col.sel .m { color: var(--text); font-weight: 700; }
+.bars .col.sel { background: var(--bg); }
+.chart-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.chart-sum > div { background: var(--bg); border-radius: 12px; padding: 12px; }
+.chart-sum > div > div:last-child { font-weight: 700; font-size: 16px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+body[data-view=charts] .monthbar, body[data-view=settings] .monthbar { display: none; }

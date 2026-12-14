@@ -227,6 +227,7 @@
     $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.go === view));
     $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts');
     if (view === 'charts') showChartsYear();
+    $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts' || view === 'help');
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', (e) => {
@@ -732,22 +733,31 @@
 
   let pinBuf = '', pinMode = null, pinFirst = '';
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'cancel', '0', 'del'];
-  $('#keypad').innerHTML = keys.map((k) => `<button type="button" data-k="${k}" class="${k.length > 1 ? 'ghost' : ''}">${k === 'del' ? '⌫' : k === 'cancel' ? 'Cancelar' : k}</button>`).join('');
+  const LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
+  $('#keypad').innerHTML = keys.map((k) => k === 'del' ? `<button type="button" data-k="del" class="ghost" aria-label="Apagar">${icon('delete')}</button>`
+    : k === 'cancel' ? '<button type="button" data-k="cancel" class="ghost">Cancelar</button>'
+    : `<button type="button" data-k="${k}"><span class="d">${k}</span><span class="l">${LETTERS[k] || (k === '0' ? '+' : '&nbsp;')}</span></button>`).join('');
   function dots() { $$('#pinDots span').forEach((s, i) => s.classList.toggle('on', i < pinBuf.length)); }
   function showLock(mode) {
-    pinMode = mode; pinBuf = ''; pinFirst = ''; dots();
+    pinMode = mode; pinBuf = ''; pinFirst = ''; dots(); clearPinError();
     $('#lockMsg').textContent = mode === 'unlock' ? 'Digite seu PIN' : 'Crie um PIN de 4 dígitos';
     $('[data-k=cancel]').style.visibility = mode === 'unlock' ? 'hidden' : 'visible';
     $('#forgotPin').classList.toggle('hidden', mode !== 'unlock');
     $('#lock').classList.remove('hidden');
   }
-  function shake(msg) { $('#lockMsg').textContent = msg; const d = $('#pinDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); pinBuf = ''; dots(); }
+  function shake(msg) {
+    $('#pinErrorText').textContent = msg; const err = $('#pinError'); err.classList.remove('hidden', 'pop'); void err.offsetWidth; err.classList.add('pop');
+    const d = $('#pinDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake', 'bad'); pinBuf = ''; dots();
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
+  }
+  function clearPinError() { $('#pinError').classList.add('hidden'); $('#pinDots').classList.remove('bad'); }
   $('#keypad').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const k = b.dataset.k;
     if (k === 'del') { pinBuf = pinBuf.slice(0, -1); dots(); return; }
     if (k === 'cancel') { $('#lock').classList.add('hidden'); return; }
     if (pinBuf.length >= 4) return;
+    if (!pinBuf.length) clearPinError();
     pinBuf += k; dots();
     if (pinBuf.length < 4) return;
     await new Promise((r) => setTimeout(r, 120));
@@ -756,7 +766,7 @@
         $('#lock').classList.add('hidden'); sessionStorage.setItem('mg.unlocked', '1');
         if (!state.settings.recHash && !sessionStorage.getItem('mg.recAsked')) { sessionStorage.setItem('mg.recAsked', '1'); setTimeout(() => setRecovery(true), 300); }
       }
-      else shake('PIN incorreto, tente de novo');
+      else { state.pinFails = (state.pinFails || 0) + 1; shake(`PIN incorreto. Tente de novo${state.pinFails >= 3 ? ' ou toque em "Esqueci o PIN"' : ''}.`); }
     } else if (!pinFirst) { pinFirst = pinBuf; pinBuf = ''; dots(); $('#lockMsg').textContent = 'Confirme o PIN'; }
     else if (pinFirst !== pinBuf) { pinFirst = ''; shake('Os PINs não conferem. Crie novamente'); }
     else {
@@ -854,8 +864,36 @@
   });
 
   /* ---------------- Início ---------------- */
-  reload().then(() => {
+  /* ---------------- Boas-vindas ---------------- */
+  function showWelcome() {
+    const first = !state.settings.onboarded;
+    const name = (state.settings.name || '').trim();
+    $('#wTitle').textContent = first ? 'Olá! Boas-vindas' : (name ? `Olá, ${name}! Boas-vindas` : 'Olá! Boas-vindas de volta');
+    $('#wNameBox').classList.toggle('hidden', !first);
+    if (first) $('#wName').value = name;
+    $('#welcome').classList.remove('hidden');
+  }
+  $('#welcomeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.settings.onboarded) {
+      const n = $('#wName').value.trim().slice(0, 30);
+      if (n) state.settings.name = n;
+      state.settings.onboarded = true;
+      await Store.saveSettings(state.settings); renderHello(); renderSettings();
+    }
+    sessionStorage.setItem('mg.welcomed', '1');
+    $('#welcome').classList.add('hidden');
     if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
+  });
+  $('#helpMore').onclick = () => {
+    const g = $('#guide'), open = g.classList.toggle('hidden') === false;
+    $('#helpMore').innerHTML = open ? icon('chevron-down') + ' Mostrar menos' : icon('book-open') + ' Saiba mais';
+    if (open) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  reload().then(() => {
+    if (!sessionStorage.getItem('mg.welcomed')) showWelcome();
+    else if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
   });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
 })();

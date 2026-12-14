@@ -395,3 +395,57 @@ body[data-view=charts] .monthbar, body[data-view=settings] .monthbar { display: 
   background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: 16px; }
 .flow-total.neg { background: rgba(217,86,107,.12); color: var(--out); }
 .tx .when { font-size: 12px; font-weight: 600; color: var(--muted); width: 36px; flex: none; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- V7: boas-vindas, ajuda, PIN estilo discador ---------- */
+.welcome { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: radial-gradient(120% 80% at 50% 0%, #DAF1DE 0%, var(--bg) 60%); }
+.welcome-box { width: min(380px, 100%); display: flex; flex-direction: column; gap: 14px; text-align: center; animation: viewIn .35s ease-out; }
+.w-logo { width: 72px; height: 72px; border-radius: 22px; margin: 0 auto 4px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, #0B2B26, #235347); box-shadow: 0 12px 24px rgba(11,43,38,.25); }
+.w-logo .i { width: 36px; height: 36px; stroke-width: 1.8; }
+.w-app { font-size: 13px; font-weight: 600; color: var(--primary-2); letter-spacing: .02em; }
+.welcome h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+.w-tag { margin: 0 0 6px; color: var(--muted); font-size: 16px; line-height: 1.5; }
+#wNameBox { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+#wNameBox.hidden { display: none; }
+#wNameBox label { font-size: 14px; font-weight: 600; }
+#wNameBox input { padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 16px; width: 100%; }
+
+/* teclado do PIN: discador claro, sem círculos */
+.keypad { gap: 4px 0; }
+.keypad button { height: 66px; border-radius: 16px; background: transparent; font-size: 28px; font-weight: 500; color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; transition: background .15s; }
+.keypad button:active { background: rgba(35,83,71,.08); }
+.keypad button .l { font-size: 10px; letter-spacing: .12em; color: var(--muted); margin-top: 4px; font-weight: 600; }
+.keypad button.ghost { font-size: 15px; color: var(--primary-2); font-weight: 600; }
+.keypad button.ghost .i { width: 26px; height: 26px; }
+.pin-dots span { width: 14px; height: 14px; border-width: 2px; }
+.pin-dots.bad span { border-color: var(--out); }
+.pin-error { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -10px 0 16px; padding: 12px 14px; border-radius: 12px;
+  background: #FBE3E7; color: #B23A4E; font-weight: 700; font-size: 15px; text-align: left; border: 1px solid #F3BCC6; }
+.pin-error .i { width: 22px; height: 22px; flex: none; }
+.pin-error.pop { animation: pop .3s ease-out; }
+@keyframes pop { 0% { transform: scale(.9); opacity: 0; } 60% { transform: scale(1.03); opacity: 1; } 100% { transform: none; } }
+.lock-box { width: min(320px, 92vw); }
+
+/* ajuda */
+.help h2 { margin-bottom: 6px; }
+.steps { list-style: none; margin: 0 0 8px; padding: 0; }
+.steps li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.steps li:first-child { border-top: 0; }
+.steps .sico { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); color: var(--primary-2); display: grid; place-items: center; flex: none; }
+.steps b { display: block; font-size: 15px; }
+.steps small { color: var(--muted); font-size: 13px; }
+.guide { margin-top: 12px; }
+.g-item { border-top: 1px solid var(--line); }
+.g-item summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 2px; font-weight: 600; cursor: pointer; min-height: 48px; }
+.g-item summary::-webkit-details-marker { display: none; }
+.g-item summary > .i:first-child { color: var(--primary-2); }
+.g-item summary span { flex: 1; }
+.g-item .chev { color: var(--muted); transition: transform .2s; }
+.g-item[open] .chev { transform: rotate(180deg); }
+.g-body { padding: 0 2px 14px 34px; color: #2b3a36; font-size: 15px; line-height: 1.55; }
+.g-body p { margin: 0 0 8px; }
+.g-body ul, .g-body ol { margin: 0 0 8px; padding-left: 18px; }
+.g-body li { margin-bottom: 4px; }
+body[data-view=help] .monthbar { display: none; }

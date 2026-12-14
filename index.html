@@ -18,6 +18,21 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <!-- Boas-vindas (a cada abertura) -->
+  <div id="welcome" class="welcome hidden" role="dialog" aria-label="Boas-vindas">
+    <form class="welcome-box" id="welcomeForm" autocomplete="off">
+      <div class="w-logo"><i data-icon="wallet" class=""></i></div>
+      <div class="w-app">Minhas Finanças</div>
+      <h1 id="wTitle">Olá! Boas-vindas</h1>
+      <p class="w-tag">Seu dinheiro organizado em poucos toques: veja para onde ele vai e decida para onde ele deve ir.</p>
+      <div id="wNameBox" class="hidden">
+        <label for="wName">Como você quer ser chamada(o)?</label>
+        <input id="wName" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
+      </div>
+      <button type="submit" class="btn">Avançar</button>
+    </form>
+  </div>
+
   <!-- Tela de bloqueio (PIN) -->
   <div id="lock" class="lock hidden" role="dialog" aria-label="Desbloquear">
     <div class="lock-box">
@@ -25,6 +40,7 @@
       <h1>Minhas Finanças</h1>
       <p id="lockMsg">Digite seu PIN</p>
       <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+      <div class="pin-error hidden" id="pinError" role="alert" aria-live="assertive"><i data-icon="circle-alert" class=""></i><span id="pinErrorText">PIN incorreto</span></div>
       <div class="keypad" id="keypad"></div>
       <button type="button" class="link forgot hidden" id="forgotPin">Esqueci o PIN</button>
     </div>
@@ -143,6 +159,37 @@
       </div>
     </section>
 
+    <!-- AJUDA -->
+    <section id="view-help" class="view">
+      <div class="card help">
+        <h2>Como usar</h2>
+        <ul class="steps">
+          <li><span class="sico"><i data-icon="arrow-down-left" class=""></i></span><div><b>Lance suas entradas</b><small>Salário, extras e devoluções, como Receita.</small></div></li>
+          <li><span class="sico"><i data-icon="arrow-up-right" class=""></i></span><div><b>Lance seus gastos</b><small>Toque no + e informe valor, tag e pagamento.</small></div></li>
+          <li><span class="sico"><i data-icon="repeat" class=""></i></span><div><b>Marque fixos e o que já pagou</b><small>Fixos se repetem sozinhos todo mês.</small></div></li>
+          <li><span class="sico"><i data-icon="chart-column" class=""></i></span><div><b>Acompanhe o resumo</b><small>Saldo, gastos por categoria e gráfico do ano.</small></div></li>
+        </ul>
+        <button class="btn ghost" id="helpMore"><i data-icon="book-open" class=""></i> Saiba mais</button>
+        <div class="guide hidden" id="guide">
+          <details class="g-item"><summary><i data-icon="lightbulb" class=""></i><span>Como o app ajuda você</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Quem anota os gastos gasta melhor. O app mostra, num único lugar, quanto entrou, quanto saiu e quanto ainda sobra no mês. Com isso você percebe cedo onde o dinheiro está escapando, não esquece contas, sabe quanto os outros devem para você e consegue planejar os próximos meses com calma.</p></div></details>
+          <details class="g-item"><summary><i data-icon="wallet" class=""></i><span>Primeiros passos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ol><li>Lance o seu <b>salário</b> como <b>Receita</b> e marque <b>"Entrada fixa"</b>: ele passa a aparecer sozinho todo mês.</li><li>Lance as <b>contas fixas</b> (aluguel, escola, internet, água, luz) como <b>Despesa</b> marcada como <b>fixa</b>.</li><li>No dia a dia, toque no <b>+</b> sempre que gastar. Leva poucos segundos.</li></ol></div></details>
+          <details class="g-item"><summary><i data-icon="plus" class=""></i><span>Lançar uma despesa (saída)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Toque no botão <b>+</b>, deixe <b>Despesa</b> selecionado e preencha:</p><ul><li><b>Valor</b>: digite só os números; a vírgula entra sozinha.</li><li><b>Descrição</b>: o que foi (ex.: Remédio, Conta de luz).</li><li><b>Tag</b>: a categoria do gasto. A última opção, <b>"+ Nova tag"</b>, cria uma categoria na hora.</li><li><b>Pagamento</b>: Cartão, Fatura externa (água, luz…), Pix/Débito ou Dinheiro.</li><li><b>Empresa</b> (opcional): onde comprou. Para marcas conhecidas (Netflix, iFood, Uber…) aparece o logotipo.</li><li><b>Data</b>, <b>Parcelas</b>, <b>Já está pago</b> e <b>Despesa fixa</b>, explicados abaixo.</li></ul></div></details>
+          <details class="g-item"><summary><i data-icon="arrow-down-left" class=""></i><span>Lançar uma receita (entrada)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>No mesmo botão <b>+</b>, escolha <b>Receita</b>. Use para salário, renda extra, reembolsos e devoluções. Receitas somam no saldo do mês.</p></div></details>
+          <details class="g-item"><summary><i data-icon="repeat" class=""></i><span>Lançamentos fixos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Marque <b>fixa</b> em tudo o que se repete todo mês. O app cria o lançamento sozinho nos meses seguintes, sem data para acabar.</p><ul><li>Ao <b>editar</b> um fixo, você escolhe: <b>só este mês</b>, <b>este e os próximos</b> ou <b>todos</b>. Útil para um aumento de salário ou de aluguel.</li><li>Ao <b>excluir</b>, você escolhe tirar <b>só deste mês</b> ou <b>parar de repetir</b>.</li></ul></div></details>
+          <details class="g-item"><summary><i data-icon="credit-card" class=""></i><span>Compras parceladas</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Digite o <b>valor total</b> da compra e ajuste <b>Parcelas</b> no − e +. O app mostra quanto fica cada parcela e lança uma em cada mês (1/10, 2/10…). Ao editar ou excluir, dá para mudar só uma parcela ou as próximas.</p></div></details>
+          <details class="g-item"><summary><i data-icon="check" class=""></i><span>Pago, a pagar e lembretes</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Cada despesa mostra <b>"A pagar"</b> ou <b>"Pago"</b>; um toque troca. No início, <b>Contas a pagar</b> mostra o total pendente do mês, da maior para a menor.</p><ul><li><b>Lembrete na agenda</b>: coloca as contas pendentes na agenda do celular, com aviso um dia antes e no dia.</li><li><b>Enviar no WhatsApp</b>: monta a lista de contas a pagar para você mandar para quem quiser.</li></ul></div></details>
+          <details class="g-item"><summary><i data-icon="hand-coins" class=""></i><span>Gastos de terceiros</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Se alguém usou o seu cartão, lance a compra como despesa com a tag <b>Terceiros</b> (dá para anotar quem foi). Quando a pessoa devolver, lance uma <b>receita</b> com a tag <b>Devolução de terceiros</b>. A caixinha <b>Recebido de terceiros</b> soma essas devoluções e os reembolsos.</p></div></details>
+          <details class="g-item"><summary><i data-icon="house" class=""></i><span>A tela de Início</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ul><li><b>Cartão verde</b>: o saldo que ainda sobra no mês, com entradas e saídas. Toque em Entradas ou Saídas para ver a lista.</li><li><b>Caixinhas</b>: quanto saiu no cartão, em faturas, em Pix/dinheiro, nas despesas fixas e quanto voltou de terceiros. Toque para ver os lançamentos.</li><li><b>Onde estou gastando</b>: gráfico por categoria; ordene por valor ou em ordem alfabética.</li><li>Use as setas do mês para ver outros meses.</li></ul></div></details>
+          <details class="g-item"><summary><i data-icon="list" class=""></i><span>Lançamentos (fluxo de caixa)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Mostra o mês como um fluxo de caixa: <b>Entradas</b> em cima, <b>Saídas</b> embaixo e o <b>saldo do mês</b> no fim. Ordene por <b>data</b>, <b>valor</b> ou <b>A–Z</b> (toque de novo para inverter), filtre por tipo ou tag e busque pela descrição. Toque em um lançamento para editar.</p></div></details>
+          <details class="g-item"><summary><i data-icon="chart-column" class=""></i><span>Gráficos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Barras com os 12 meses do ano. Escolha <b>Receitas</b>, <b>Despesas</b> ou <b>Sobra</b> e toque em um mês para ver o valor. Embaixo aparecem o total do ano e a média por mês.</p></div></details>
+          <details class="g-item"><summary><i data-icon="sheet" class=""></i><span>Excel e backup</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes</b> (botão redondo no topo): <b>Exportar para Excel</b> gera uma planilha com todos os lançamentos. <b>Salvar backup</b> guarda uma cópia que pode ser restaurada depois, por exemplo ao trocar de celular.</p></div></details>
+          <details class="g-item"><summary><i data-icon="lock" class=""></i><span>PIN e palavra de segurança</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes → Segurança</b> você cria um PIN de 4 dígitos e uma palavra de segurança. Se esquecer o PIN, toque em <b>"Esqueci o PIN"</b> e use a palavra para criar outro.</p></div></details>
+          <details class="g-item"><summary><i data-icon="shield" class=""></i><span>Seus dados</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Tudo fica guardado só neste aparelho; nada vai para a internet. Por isso, faça um backup de vez em quando. Atenção: no iPhone, o site aberto no Safari e o app instalado na tela de início guardam dados separados; use sempre o app instalado.</p></div></details>
+          <details class="g-item"><summary><i data-icon="smartphone" class=""></i><span>Instalar no celular</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p><b>Android (Chrome)</b>: menu ⋮ → Adicionar à tela inicial. <b>iPhone (Safari)</b>: Compartilhar → Adicionar à Tela de Início. Depois é só abrir pelo ícone, como qualquer aplicativo.</p></div></details>
+        </div>
+      </div>
+    </section>
+
     <!-- AJUSTES -->
     <section id="view-settings" class="view">
       <div class="settings-head"><button class="icon-btn" data-go="home" aria-label="Voltar"><i data-icon="arrow-left" class=""></i></button><h2>Ajustes</h2></div>
@@ -209,6 +256,7 @@
     <button data-go="home" class="active"><i data-icon="house" class=""></i><span>Início</span></button>
     <button data-go="list"><i data-icon="list" class=""></i><span>Lançamentos</span></button>
     <button data-go="charts"><i data-icon="chart-column" class=""></i><span>Gráficos</span></button>
+    <button data-go="help"><i data-icon="circle-help" class=""></i><span>Ajuda</span></button>
   </nav>
 
   <!-- Formulário (bottom sheet) -->

@@ -560,26 +560,30 @@
     { id: 'cdb110', label: 'CDB 110% do CDI', src: 'cdi', mult: 1.1, ir: 0.15 },
     { id: 'lci', label: 'LCI / LCA 90% do CDI (sem IR)', src: 'cdi', mult: 0.9, ir: 0 },
   ];
-  const SGS = { cdi: 4389, selic: 1178, poup: 195, ipca: 13522 };
+  const SGS = { cdi: 4389, selic: 1178, ipca: 13522, tr: 226 };
   let rates = null, ratesLoading = false, ratesFailed = false, ratesTried = 0;
-  try { rates = JSON.parse(localStorage.getItem('mg.rates') || 'null'); } catch (e) { rates = null; }
+  try { rates = JSON.parse(localStorage.getItem('mg.rates') || 'null'); if (rates && rates.tr == null) rates.at = 0; } catch (e) { rates = null; }
   const pdate = (s) => { const [d, m, y] = s.split('/'); return y + '-' + m + '-' + d; };
   async function loadRates() {
     if (ratesLoading || (rates && Date.now() - rates.at < 12 * 3600 * 1000) || Date.now() - ratesTried < 60 * 1000) return;
     ratesLoading = true; ratesTried = Date.now();
-    try {
-      const r = {};
-      for (const [k, code] of Object.entries(SGS)) {
-        const res = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/5?formato=json`);
-        if (!res.ok) throw new Error('bcb ' + res.status);
-        const arr = (await res.json()).filter((x) => x && x.valor !== '' && !isNaN(parseFloat(x.valor)));
-        if (!arr.length) throw new Error('vazio');
-        const last = arr.slice().sort((a, b) => pdate(a.data).localeCompare(pdate(b.data))).pop();
-        r[k] = parseFloat(last.valor); r[k + 'Date'] = last.data;
+    const r = Object.assign({}, rates || {}); let fresh = true;
+    for (const [k, code] of Object.entries(SGS)) {
+      let got = null;
+      for (const n of [5, 10, 20]) { // o Banco Central às vezes devolve resposta vazia; tenta de novo com outro tamanho
+        try {
+          const res = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/${n}?formato=json`, { cache: 'no-store' });
+          if (res.status !== 200) continue;
+          const arr = (await res.json()).filter((x) => x && x.valor !== '' && !isNaN(parseFloat(x.valor)) && pdate(x.data) <= new Date().toISOString().slice(0, 10));
+          if (arr.length) { got = arr.sort((a, b) => pdate(a.data).localeCompare(pdate(b.data))).pop(); break; }
+        } catch (e) { /* tenta a próxima */ }
       }
-      r.at = Date.now(); rates = r; ratesFailed = false;
-      localStorage.setItem('mg.rates', JSON.stringify(r));
-    } catch (e) { ratesFailed = true; }
+      if (got) { r[k] = parseFloat(got.valor); r[k + 'Date'] = got.data; } else fresh = false;
+    }
+    if (r.tr == null) r.tr = 0;
+    const ok = r.cdi != null && r.selic != null && r.ipca != null;
+    if (ok) { if (fresh || !r.at) r.at = Date.now(); rates = r; localStorage.setItem('mg.rates', JSON.stringify(r)); }
+    ratesFailed = !ok;
     ratesLoading = false;
     if (state.chartMode === 'plan') renderPlan();
   }
@@ -587,8 +591,9 @@
   // rendimento real ao ano (acima da inflação) da opção; null se não houver taxa
   function realRate(id) {
     const o = RATE_OPTS.find((x) => x.id === id) || RATE_OPTS[0];
-    if (o.id === 'cons' || !rates) return o.id === 'cons' ? { real: PLAN_REAL, o } : null;
-    const nomBase = o.src === 'poup' ? Math.pow(1 + rates.poup / 100, 12) - 1 : rates[o.src] / 100;
+    if (o.id === 'cons' || !rates || rates.cdi == null) return o.id === 'cons' ? { real: PLAN_REAL, o } : null;
+    const poupMes = rates.selic > 8.5 ? 0.005 + (rates.tr || 0) / 100 : Math.pow(1 + 0.7 * rates.selic / 100, 1 / 12) - 1 + (rates.tr || 0) / 100;
+    const nomBase = o.src === 'poup' ? Math.pow(1 + poupMes, 12) - 1 : rates[o.src] / 100;
     const nom = nomBase * o.mult, net = nom * (1 - o.ir), ipca = rates.ipca / 100;
     return { real: (1 + net) / (1 + ipca) - 1, nom, net, ipca, o };
   }
@@ -596,7 +601,7 @@
     const r = realRate(id);
     if (!r) return { real: PLAN_REAL, txt: ratesFailed ? 'Não foi possível buscar as taxas do Banco Central agora. Usando 4% ao ano acima da inflação.' : 'Buscando as taxas do Banco Central…', fallback: true };
     if (r.o.id === 'cons') return { real: r.real, txt: '4% ao ano acima da inflação: uma média conservadora para longo prazo.' };
-    const src = r.o.src === 'poup' ? `Poupança rende ${pctBR(r.nom)} ao ano (taxa de ${rates.poupDate})`
+    const src = r.o.src === 'poup' ? `Poupança rende ${rates.selic > 8.5 ? '0,5% ao mês' : '70% da Selic'} + TR (${pctBR((rates.tr || 0) / 100, 4)} ao mês), regra oficial com a Selic em ${pctBR(rates.selic / 100)} em ${rates.selicDate}: ${pctBR(r.nom)} ao ano`
       : `${r.o.src === 'selic' ? 'Selic' : 'CDI'} de ${pctBR(rates[r.o.src] / 100)} ao ano em ${rates[r.o.src + 'Date']}${r.o.mult !== 1 ? `, × ${Math.round(r.o.mult * 100)}% = ${pctBR(r.nom)}` : ''}`;
     const ir = r.o.ir ? `, menos ${Math.round(r.o.ir * 100)}% de imposto de renda (${pctBR(r.net)})` : '';
     return { real: r.real, txt: `${src}${ir}, menos a inflação de ${pctBR(r.ipca)} nos últimos 12 meses = ${pctBR(r.real)} ao ano acima da inflação.` };

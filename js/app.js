@@ -7,7 +7,7 @@
   const PAY = { cartao: 'Cartão', fatura: 'Fatura', pix: 'Pix/Débito', dinheiro: 'Dinheiro' };
   // ícone Lucide de cada tag padrão (tags criadas pela pessoa usam a inicial)
   const TAG_ICON = { mercado: 'shopping-cart', farmacia: 'pill', educacao: 'graduation-cap', terceiros: 'users', contas: 'zap', moradia: 'house',
-    transporte: 'car', beleza: 'sparkles', lazer: 'ticket', outros: 'tag', salario: 'wallet', extra: 'trending-up', reembolso: 'rotate-ccw', 'terceiros-in': 'hand-coins' };
+    transporte: 'car', beleza: 'sparkles', lazer: 'ticket', outros: 'tag', salario: 'wallet', investimento: 'piggy-bank', reserva: 'shield', previdencia: 'sprout', extra: 'trending-up', reembolso: 'rotate-ccw', 'terceiros-in': 'hand-coins' };
   const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -75,12 +75,14 @@
     const list = monthTx();
     const ins = list.filter((t) => t.type === 'receita');
     const outs = list.filter((t) => t.type === 'despesa');
-    const tIn = sum(ins), tOut = sum(outs), saldo = tIn - tOut;
+    const tIn = sum(ins), tOut = sum(outs), tInv = sum(list.filter((t) => t.type === 'investimento')), saldo = tIn - tOut - tInv;
     countTo($('#sumIn'), tIn); countTo($('#sumOut'), tOut); countTo($('#sumSaldo'), saldo);
+    $('#invRow').classList.toggle('hidden', !tInv); $('#sumInv').textContent = money(tInv);
     renderHello();
-    const pct = tIn ? Math.min(100, Math.round((tOut / tIn) * 100)) : (tOut ? 100 : 0);
+    const used = tOut + tInv;
+    const pct = tIn ? Math.min(100, Math.round((used / tIn) * 100)) : (used ? 100 : 0);
     $('#usedBar').style.width = pct + '%';
-    $('#usedHint').textContent = tIn ? `Você já usou ${Math.round((tOut / tIn) * 100)}% das entradas do mês` : (tOut ? 'Nenhuma entrada lançada neste mês' : 'Toque no + para fazer o primeiro lançamento');
+    $('#usedHint').textContent = tIn ? `Você já usou ${Math.round((used / tIn) * 100)}% das entradas do mês` : (used ? 'Nenhuma entrada lançada neste mês' : 'Toque no + para fazer o primeiro lançamento');
     $('#sumCard').textContent = money(sum(outs.filter((t) => t.payment === 'cartao')));
     $('#sumBills').textContent = money(sum(outs.filter((t) => t.payment === 'fatura')));
     $('#sumOther').textContent = money(sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')));
@@ -143,16 +145,16 @@
     return `<li class="tx" data-id="${t.id}">
       ${icoHtml(t, tag)}
       <div class="info"><div class="t1">${title}${t.inst ? `<span class="badge">${t.inst.n}/${t.inst.of}</span>` : ''}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
-      <div class="right"><div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>${t.type === 'despesa' ? `<button type="button" class="paybtn ${isPaid(t) ? 'yes' : 'no'}" data-pay="${t.id}">${isPaid(t) ? icon('check') + ' Pago' : 'A pagar'}</button>` : ''}</div>
+      <div class="right"><div class="v ${t.type === 'receita' ? 'in' : t.type === 'investimento' ? 'inv' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>${t.type === 'despesa' ? `<button type="button" class="paybtn ${isPaid(t) ? 'yes' : 'no'}" data-pay="${t.id}">${isPaid(t) ? icon('check') + ' Pago' : 'A pagar'}</button>` : ''}</div>
     </li>`;
   }
 
   function filteredList() {
     const f = state.filter, q = f.q.trim().toLowerCase();
     return monthTx().filter((t) => {
-      if (f.kind === 'receita' || f.kind === 'despesa') { if (t.type !== f.kind) return false; }
+      if (f.kind === 'receita' || f.kind === 'despesa' || f.kind === 'investimento') { if (t.type !== f.kind) return false; }
       else if (f.kind === 'cartao' || f.kind === 'fatura') { if (t.type !== 'despesa' || t.payment !== f.kind) return false; }
-      else if (f.kind === 'fixa') { if (!t.fixed) return false; }
+      else if (f.kind === 'fixa') { if (!t.fixed || t.type === 'investimento') return false; }
       else if (f.kind === 'apagar') { if (isPaid(t)) return false; }
       else if (f.kind === 'pixdin') { if (t.type !== 'despesa' || !(t.payment === 'pix' || t.payment === 'dinheiro')) return false; }
       else if (f.kind === 'terceiros') { if (!isThirdIn(t)) return false; }
@@ -185,14 +187,16 @@
     });
     const list = filteredList();
     const ins = sortForList(list.filter((t) => t.type === 'receita')), outs = sortForList(list.filter((t) => t.type === 'despesa'));
-    const tin = sum(ins), tout = sum(outs);
+    const invs = sortForList(list.filter((t) => t.type === 'investimento'));
+    const tin = sum(ins), tout = sum(outs), tinv = sum(invs);
     $('#listTotal').textContent = `${list.length} lançamento(s) em ${monthLabel(state.month)}`;
     const dd = (t) => t.date.slice(8, 10) + '/' + t.date.slice(5, 7);
     const row = (t) => txHtml(t).replace(/(<li class="tx"[^>]*>)/, `$1<div class="when">${dd(t)}</div>`);
     let html = '';
     if (ins.length) html += `<li class="flow-head in"><span>Entradas</span><span>${money(tin)}</span></li>` + ins.map(row).join('');
     if (outs.length) html += `<li class="flow-head out"><span>Saídas</span><span>− ${money(tout)}</span></li>` + outs.map(row).join('');
-    if (ins.length || outs.length) html += `<li class="flow-total ${tin - tout < 0 ? 'neg' : ''}"><span>Saldo do mês</span><span>${money(tin - tout)}</span></li>`;
+    if (invs.length) html += `<li class="flow-head inv"><span>Investimentos</span><span>− ${money(tinv)}</span></li>` + invs.map(row).join('');
+    if (ins.length || outs.length || invs.length) html += `<li class="flow-total ${tin - tout - tinv < 0 ? 'neg' : ''}"><span>Saldo do mês</span><span>${money(tin - tout - tinv)}</span></li>`;
     $('#fullList').innerHTML = html || '<li class="empty">Nada encontrado</li>';
   }
   $('#listSort').onclick = (e) => {
@@ -203,8 +207,8 @@
   };
 
   function renderSettings() {
-    ['despesa', 'receita'].forEach((type) => {
-      const el = type === 'despesa' ? $('#tagsDespesa') : $('#tagsReceita');
+    ['despesa', 'receita', 'investimento'].forEach((type) => {
+      const el = type === 'despesa' ? $('#tagsDespesa') : type === 'receita' ? $('#tagsReceita') : $('#tagsInvest');
       el.innerHTML = state.tags.filter((t) => t.type === type).map((t) =>
         `<li data-id="${esc(t.id)}"><input type="color" value="${t.color}" aria-label="Cor"><button class="nm">${esc(t.name)}</button><button class="rm" aria-label="Remover">×</button></li>`).join('');
     });
@@ -307,8 +311,8 @@
     $('#fThird').placeholder = f.tag === 'terceiros-in' ? 'Quem devolveu? (opcional)' : 'Quem usou o cartão? (opcional)';
     $('#instBox').classList.toggle('hidden', !(f.type === 'despesa' && !f.id));
     updInstHint();
-    $('#fixedLabel').textContent = f.type === 'despesa' ? 'Despesa fixa (repete todo mês)' : 'Entrada fixa (repete todo mês)';
-    $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio, Conta de luz)' : 'Descrição (ex.: Salário, Freelance)';
+    $('#fixedLabel').textContent = f.type === 'despesa' ? 'Despesa fixa (repete todo mês)' : f.type === 'investimento' ? 'Investimento fixo (repete todo mês)' : 'Entrada fixa (repete todo mês)';
+    $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio, Conta de luz)' : f.type === 'investimento' ? 'Descrição (ex.: Tesouro Direto, CDB)' : 'Descrição (ex.: Salário, Freelance)';
   }
 
   const FIELDS = ['amount', 'description', 'tag', 'payment', 'company', 'third', 'type'];
@@ -387,7 +391,7 @@
     f.date = $('#fDate').value || todayStr();
     f.fixed = $('#fFixed').checked;
     f.paid = f.type === 'despesa' ? $('#fPaid').checked : true;
-    if (f.type === 'receita') f.payment = '';
+    if (f.type !== 'despesa') f.payment = '';
     else if (!f.payment) f.payment = 'cartao';
     const isNew = !f.id;
     const n = instCount();
@@ -506,8 +510,8 @@
     const vals = MES.map((_, i) => {
       const mk = year + '-' + String(i + 1).padStart(2, '0');
       const l = state.tx.filter((t) => t.date.slice(0, 7) === mk);
-      const ins = sum(l.filter((t) => t.type === 'receita')), outs = sum(l.filter((t) => t.type === 'despesa'));
-      return kind === 'receita' ? ins : kind === 'despesa' ? outs : ins - outs;
+      const ins = sum(l.filter((t) => t.type === 'receita')), outs = sum(l.filter((t) => t.type === 'despesa')), inv = sum(l.filter((t) => t.type === 'investimento'));
+      return kind === 'receita' ? ins : kind === 'despesa' ? outs : ins - outs - inv;
     });
     const max = Math.max(0, ...vals), min = Math.min(0, ...vals), range = (max - min) || 1;
     const base = (max / range) * 100; // posição da linha zero, em % a partir do topo
@@ -579,13 +583,13 @@
     $('#planBaseHint').textContent = `Salário de ${monthLabel(mk).toLowerCase()}. A conta se refaz sozinha quando um novo salário é lançado.`;
     r.style.setProperty('--p', (sal ? base / sal * 100 : 0) + '%');
     const fixReal = planFixedReal(mk);
-    const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.3), inv = Math.round(base * 0.2), doa = Math.round(base * 0.1);
+    const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.2), inv = Math.round(base * 0.2), doa = Math.round(base * 0.1);
     $('#planSplit').innerHTML = [
       ['house', 'Contas fixas', '50%', fixIdeal, 'fix'],
-      ['sparkles', 'Lazer e desejos', '30%', lazer, 'laz'],
+      ['sparkles', 'Lazer e desejos', '20%', lazer, 'laz'],
       ['piggy-bank', 'Investir todo mês', '20%', inv, 'inv'],
     ].map(([ic, l, p, v, c]) => `<div class="sp ${c}"><span class="sico">${icon(ic)}</span><div><b>${l}</b><small>${p} do salário</small></div><span class="num">${money(v)}</span></div>`).join('') +
-      `<div class="sp doa"><span class="sico">${icon('hand-heart')}</span><div><b>Doação</b><small>10% do salário, à parte dos 100% acima</small></div><span class="num">${money(doa)}</span></div>`;
+      `<div class="sp doa"><span class="sico">${icon('hand-heart')}</span><div><b>Doação</b><small>10% do salário</small></div><span class="num">${money(doa)}</span></div>`;
     const diff = fixReal - fixIdeal, w = Math.max(fixReal, fixIdeal) || 1;
     let st;
     if (!fixReal) st = `<p class="st"><span class="tagst neutral">Sem dados</span> Marque suas contas como <b>fixas</b> para comparar.</p>`;
@@ -595,6 +599,16 @@
       <div class="cmp"><span>Sugerido</span><div class="trk"><i style="width:${fixIdeal / w * 100}%" class="ideal"></i></div><b>${money(fixIdeal)}</b></div>
       <div class="cmp"><span>Atual</span><div class="trk"><i style="width:${fixReal / w * 100}%" class="${diff > 0 ? 'over' : 'real'}"></i></div><b>${money(fixReal)}</b></div>${st}
       <small class="muted">Atual = despesas marcadas como fixas em ${monthLabel(mk).toLowerCase()}.</small>`;
+    const invReal = sum(state.tx.filter((t) => t.type === 'investimento' && t.date.slice(0, 7) === mk));
+    const wi = Math.max(invReal, inv) || 1, di = invReal - inv;
+    let sti;
+    if (!invReal) sti = `<p class="st"><span class="tagst neutral">Nada investido</span>Lance o que você guarda como <b>Investimento</b> para acompanhar a meta.</p>`;
+    else if (di >= 0) sti = `<p class="st"><span class="tagst ok">Meta atingida</span>Você investiu ${pct(invReal, base)}% do salário${di ? `, ${money(di)} além da meta` : ''}.</p>`;
+    else sti = `<p class="st"><span class="tagst mid">No caminho</span>Você investiu ${pct(invReal, base)}% do salário. Faltam ${money(-di)} para os 20%.</p>`;
+    $('#planInv').innerHTML = `<h3>Investimentos: meta x investido</h3>
+      <div class="cmp"><span>Meta 20%</span><div class="trk"><i style="width:${inv / wi * 100}%" class="ideal"></i></div><b>${money(inv)}</b></div>
+      <div class="cmp"><span>Investido</span><div class="trk"><i style="width:${invReal / wi * 100}%" class="real"></i></div><b>${money(invReal)}</b></div>${sti}
+      <small class="muted">Investido = lançamentos do tipo Investimento em ${monthLabel(mk).toLowerCase()}.</small>`;
     const rb = state.settings.planReserve === 'fixos' ? 'fixos' : 'salario';
     $$('#planReserveBase button').forEach((b) => b.classList.toggle('active', b.dataset.r === rb));
     const resBase = rb === 'fixos' ? fixReal : base;
@@ -781,9 +795,9 @@
     const head = ['Data', 'Tipo', 'Descrição', 'Tag', 'Pagamento', 'Empresa', 'Terceiro', 'Fixa', 'Parcela', 'Situação', 'Valor'];
     const rows = list.slice().sort((a, b) => a.date.localeCompare(b.date)).map((t) => {
       const [y, m, d] = t.date.split('-');
-      return [`${d}/${m}/${y}`, t.type === 'receita' ? 'Receita' : 'Despesa', t.description, tagById(t.tag).name,
+      return [`${d}/${m}/${y}`, t.type === 'receita' ? 'Receita' : t.type === 'investimento' ? 'Investimento' : 'Despesa', t.description, tagById(t.tag).name,
         t.type === 'despesa' ? (PAY[t.payment] || '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não', t.inst ? t.inst.n + '/' + t.inst.of : '', t.type === 'despesa' ? (isPaid(t) ? 'Pago' : 'A pagar') : '',
-        ((t.type === 'despesa' ? -1 : 1) * t.amount / 100).toFixed(2).replace('.', ',')];
+        ((t.type === 'receita' ? 1 : -1) * t.amount / 100).toFixed(2).replace('.', ',')];
     });
     return '﻿' + [head].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');
   }
@@ -806,7 +820,7 @@
     const kind = b.dataset.clear;
     const all = await Store.listTransactions();
     const list = kind === 'tudo' ? all : all.filter((t) => t.type === kind);
-    const what = kind === 'despesa' ? 'despesas' : kind === 'receita' ? 'receitas' : 'lançamentos (despesas e receitas)';
+    const what = kind === 'despesa' ? 'despesas' : kind === 'receita' ? 'receitas' : 'lançamentos (despesas, receitas e investimentos)';
     if (!list.length) { toast('Não há ' + (kind === 'tudo' ? 'lançamentos' : what) + ' para apagar'); return; }
     const ok = await ask(`Tem certeza? Isso vai apagar ${list.length} ${list.length === 1 ? 'lançamento' : what} de todos os meses. Não dá para desfazer.`, [
       { v: 'yes', label: 'Sim, apagar', danger: true },

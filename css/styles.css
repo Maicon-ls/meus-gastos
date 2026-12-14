@@ -523,3 +523,16 @@ small.muted, p.muted { color: var(--muted); font-size: 13px; line-height: 1.5; d
 .st { margin: 18px 0 10px; line-height: 1.6; }
 .st .tagst { display: table; margin: 0 0 8px; }
 .fixcmp small.muted { margin-top: 4px; }
+
+/* V13: investimentos */
+.seg-type3 { grid-template-columns: repeat(3, 1fr); }
+.seg-type3 button { padding: 10px 4px; font-size: 14px; }
+.seg button.active[data-v=investimento] { background: #2F6F5E; color: #fff; }
+.tx .v.inv { color: #2F6F5E; }
+.flow-head.inv span:last-child { color: #2F6F5E; }
+.cc-inv { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 10px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: inherit; }
+.cc-inv .label { display: flex; align-items: center; gap: 6px; font-size: 13px; opacity: .85; }
+.cc-inv .label svg { width: 16px; height: 16px; }
+.cc-inv #sumInv { font-weight: 700; color: #BFE3C8; font-variant-numeric: tabular-nums; }
+.tagst.mid { background: #FFF3DC; color: #7A5300; }

@@ -22,6 +22,9 @@
     { id: 'extra', name: 'Renda extra', type: 'receita', color: '#8EB69B' },
     { id: 'reembolso', name: 'Reembolso', type: 'receita', color: '#2BA8A0' },
     { id: 'terceiros-in', name: 'Devolução de terceiros', type: 'receita', color: '#8A6FD1' },
+    { id: 'investimento', name: 'Investimentos', type: 'investimento', color: '#2F6F5E' },
+    { id: 'reserva', name: 'Reserva de emergência', type: 'investimento', color: '#4C9A7A' },
+    { id: 'previdencia', name: 'Previdência', type: 'investimento', color: '#7A9A3A' },
   ];
 
   function emptyDb() {

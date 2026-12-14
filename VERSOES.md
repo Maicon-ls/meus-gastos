@@ -10,3 +10,4 @@ celular e não são afetados.
 | V2     | 90c6bb9 | Visual verde, página inicial reorganizada, ícones de marcas, terceiros nas receitas, listas com "ver todos" |
 | V3     | 6f70df1 | Identidade visual (Inter, ícones Lucide, cartão de saldo com chip, menu com destaque), "Olá, nome", editar fixos/parcelas em só este / próximos / todos, Entradas e Saídas abrem a lista |
 | V4     | 3d16c9c | Aba Gráficos (barras mês a mês: receitas, despesas, sobra), Ajustes no botão do perfil, caixinhas menores, sem "Últimos lançamentos" no início, contas a pagar do maior para o menor, ordenar categorias por valor ou A–Z |
+| V5     | (este)  | Recuperar o PIN com palavra de segurança (com dica opcional); pedido para quem já tinha PIN |

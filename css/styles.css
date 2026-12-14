@@ -376,3 +376,11 @@ html, body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", 
 .chart-sum > div { background: var(--bg); border-radius: 12px; padding: 12px; }
 .chart-sum > div > div:last-child { font-weight: 700; font-size: 16px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 body[data-view=charts] .monthbar, body[data-view=settings] .monthbar { display: none; }
+
+/* ---------- V5 ---------- */
+.modal { z-index: 60; }
+.modal-box { display: flex; flex-direction: column; gap: 10px; }
+.modal-box .btn { margin: 0; }
+.modal-box .hint { margin: 0 0 4px; }
+.modal-box input { padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); width: 100%; font-size: 16px; }
+.forgot { margin-top: 18px; font-size: 15px; }

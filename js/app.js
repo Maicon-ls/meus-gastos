@@ -192,6 +192,10 @@
     $('#pinBtn').textContent = hasPin ? 'Trocar PIN' : 'Definir PIN';
     $('#pinRemove').classList.toggle('hidden', !hasPin);
     $('#lockNow').classList.toggle('hidden', !hasPin);
+    $('#recBtn').classList.toggle('hidden', !hasPin);
+    $('#recBtn').textContent = state.settings.recHash ? 'Trocar palavra de segurança' : 'Definir palavra de segurança';
+    $('#recInfo').classList.toggle('hidden', !hasPin);
+    $('#recInfo').textContent = state.settings.recHash ? 'Palavra de segurança cadastrada ✓ Se esquecer o PIN, toque em "Esqueci o PIN" na tela de bloqueio.' : 'Sem palavra de segurança: se esquecer o PIN, não será possível recuperá-lo.';
   }
 
   /* ---------------- Navegação ---------------- */
@@ -706,6 +710,7 @@
     pinMode = mode; pinBuf = ''; pinFirst = ''; dots();
     $('#lockMsg').textContent = mode === 'unlock' ? 'Digite seu PIN' : 'Crie um PIN de 4 dígitos';
     $('[data-k=cancel]').style.visibility = mode === 'unlock' ? 'hidden' : 'visible';
+    $('#forgotPin').classList.toggle('hidden', mode !== 'unlock');
     $('#lock').classList.remove('hidden');
   }
   function shake(msg) { $('#lockMsg').textContent = msg; const d = $('#pinDots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); pinBuf = ''; dots(); }
@@ -719,7 +724,10 @@
     if (pinBuf.length < 4) return;
     await new Promise((r) => setTimeout(r, 120));
     if (pinMode === 'unlock') {
-      if (await hash(pinBuf, state.settings.pinSalt) === state.settings.pinHash) { $('#lock').classList.add('hidden'); sessionStorage.setItem('mg.unlocked', '1'); }
+      if (await hash(pinBuf, state.settings.pinSalt) === state.settings.pinHash) {
+        $('#lock').classList.add('hidden'); sessionStorage.setItem('mg.unlocked', '1');
+        if (!state.settings.recHash && !sessionStorage.getItem('mg.recAsked')) { sessionStorage.setItem('mg.recAsked', '1'); setTimeout(() => setRecovery(true), 300); }
+      }
       else shake('PIN incorreto, tente de novo');
     } else if (!pinFirst) { pinFirst = pinBuf; pinBuf = ''; dots(); $('#lockMsg').textContent = 'Confirme o PIN'; }
     else if (pinFirst !== pinBuf) { pinFirst = ''; shake('Os PINs não conferem. Crie novamente'); }
@@ -728,12 +736,86 @@
       state.settings.pinSalt = salt; state.settings.pinHash = await hash(pinBuf, salt);
       await Store.saveSettings(state.settings); sessionStorage.setItem('mg.unlocked', '1');
       $('#lock').classList.add('hidden'); renderSettings(); toast('PIN definido ✓');
+      if (!state.settings.recHash) await setRecovery(true);
     }
   };
+
+  /* ---- palavra de segurança (recuperar o PIN) ---- */
+  const normWord = (w) => String(w || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+  // formulário simples em pop-up: resolve com os valores ou null se cancelar
+  function askForm(title, text, fields, okLabel, cancelLabel) {
+    return new Promise((resolve) => {
+      const el = document.createElement('div');
+      el.className = 'modal';
+      el.innerHTML = `<form class="modal-box" novalidate><p>${esc(title)}</p>${text ? `<div class="hint">${text}</div>` : ''}
+        ${fields.map((f) => `<input name="${f.name}" type="${f.type || 'text'}" placeholder="${esc(f.placeholder || '')}" maxlength="${f.max || 40}" autocomplete="off" ${f.value ? `value="${esc(f.value)}"` : ''}>`).join('')}
+        <div class="auth-err hidden"></div>
+        <button type="submit" class="btn">${esc(okLabel || 'Salvar')}</button>
+        <button type="button" class="btn ghost" data-cancel>${esc(cancelLabel || 'Cancelar')}</button></form>`;
+      const form = el.querySelector('form');
+      const done = (v) => { el.remove(); resolve(v); };
+      form.querySelector('[data-cancel]').onclick = () => done(null);
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const vals = {}; fields.forEach((f) => { vals[f.name] = form.elements[f.name].value; });
+        const err = fields.map((f) => f.check && f.check(vals[f.name], vals)).find(Boolean);
+        if (err) { const box = form.querySelector('.auth-err'); box.textContent = err; box.classList.remove('hidden'); return; }
+        done(vals);
+      };
+      document.body.appendChild(el);
+      setTimeout(() => { const i = form.querySelector('input'); if (i) i.focus(); }, 50);
+    });
+  }
+  async function setRecovery(afterPin) {
+    const v = await askForm(
+      afterPin ? 'Agora crie uma palavra de segurança' : 'Palavra de segurança',
+      'Se você esquecer o PIN, é com ela que você cria um novo. Escolha algo que só você sabe e não esquece, por exemplo: o nome do seu primeiro animal de estimação, a rua onde cresceu ou o nome de solteira da sua mãe. Maiúsculas e acentos não fazem diferença.',
+      [
+        { name: 'w', placeholder: 'Palavra de segurança', check: (x) => normWord(x).length < 3 ? 'Use pelo menos 3 letras.' : '' },
+        { name: 'w2', placeholder: 'Repita a palavra', check: (x, all) => normWord(x) !== normWord(all.w) ? 'As palavras não conferem.' : '' },
+        { name: 'hint', placeholder: 'Dica para lembrar (opcional)', max: 60 },
+      ],
+      'Salvar palavra', afterPin ? 'Fazer depois' : 'Cancelar');
+    if (!v) { if (afterPin) toast('Você pode criar a palavra depois em Ajustes'); return false; }
+    const salt = Store.uid();
+    state.settings.recSalt = salt; state.settings.recHash = await hash(normWord(v.w), salt);
+    state.settings.recHint = v.hint.trim().slice(0, 60);
+    await Store.saveSettings(state.settings); renderSettings(); toast('Palavra de segurança salva ✓'); buzz();
+    return true;
+  }
+  let recFails = 0, recBlockUntil = 0;
+  $('#forgotPin').onclick = async () => {
+    if (!state.settings.recHash) {
+      const c = await ask('Não há palavra de segurança cadastrada, então não dá para recuperar o PIN. A única saída é apagar o PIN junto com todos os lançamentos deste aparelho. Se você tiver um backup, pode restaurá-lo depois.', [
+        { v: 'wipe', label: 'Apagar PIN e lançamentos', danger: true },
+      ]);
+      if (c !== 'wipe') return;
+      const c2 = await ask('Tem certeza? Todos os lançamentos deste aparelho serão apagados. Não dá para desfazer.', [{ v: 'yes', label: 'Sim, apagar tudo', danger: true }]);
+      if (c2 !== 'yes') return;
+      for (const t of await Store.listTransactions()) await Store.deleteTransaction(t.id);
+      ['pinHash', 'pinSalt', 'recHash', 'recSalt', 'recHint'].forEach((k) => delete state.settings[k]);
+      await Store.saveSettings(state.settings); $('#lock').classList.add('hidden'); await reload(); toast('PIN e lançamentos apagados');
+      return;
+    }
+    if (Date.now() < recBlockUntil) { toast(`Muitas tentativas. Aguarde ${Math.ceil((recBlockUntil - Date.now()) / 1000)} s`); return; }
+    const hint = state.settings.recHint ? `Dica: ${esc(state.settings.recHint)}` : '';
+    const v = await askForm('Recuperar PIN', `Digite sua palavra de segurança para criar um novo PIN.${hint ? '<br>' + hint : ''}`,
+      [{ name: 'w', placeholder: 'Palavra de segurança' }], 'Continuar');
+    if (!v) return;
+    if (await hash(normWord(v.w), state.settings.recSalt) !== state.settings.recHash) {
+      recFails++;
+      if (recFails >= 5) { recBlockUntil = Date.now() + 60 * 1000; recFails = 0; toast('Palavra incorreta. Aguarde 1 minuto para tentar de novo'); }
+      else toast('Palavra incorreta, tente de novo');
+      return;
+    }
+    recFails = 0; sessionStorage.setItem('mg.unlocked', '1');
+    showLock('set'); $('#lockMsg').textContent = 'Palavra correta! Crie um novo PIN';
+  };
+  $('#recBtn').onclick = () => setRecovery(false);
   $('#pinBtn').onclick = () => showLock('set');
   $('#pinRemove').onclick = async () => {
     if (!confirm('Remover o PIN? O app abrirá sem pedir senha.')) return;
-    delete state.settings.pinHash; delete state.settings.pinSalt; await Store.saveSettings(state.settings); renderSettings(); toast('PIN removido');
+    ['pinHash', 'pinSalt', 'recHash', 'recSalt', 'recHint'].forEach((k) => delete state.settings[k]); await Store.saveSettings(state.settings); renderSettings(); toast('PIN removido');
   };
   $('#lockNow').onclick = () => { sessionStorage.removeItem('mg.unlocked'); showLock('unlock'); };
   // bloqueia de novo depois de 5 min em segundo plano

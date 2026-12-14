@@ -583,13 +583,12 @@
     $('#planBaseHint').textContent = `Salário de ${monthLabel(mk).toLowerCase()}. A conta se refaz sozinha quando um novo salário é lançado.`;
     r.style.setProperty('--p', (sal ? base / sal * 100 : 0) + '%');
     const fixReal = planFixedReal(mk);
-    const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.2), inv = Math.round(base * 0.2), doa = Math.round(base * 0.1);
+    const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.3), inv = Math.round(base * 0.2);
     $('#planSplit').innerHTML = [
       ['house', 'Contas fixas', '50%', fixIdeal, 'fix'],
-      ['sparkles', 'Lazer e desejos', '20%', lazer, 'laz'],
+      ['sparkles', 'Lazer e desejos', '30%', lazer, 'laz'],
       ['piggy-bank', 'Investir todo mês', '20%', inv, 'inv'],
-    ].map(([ic, l, p, v, c]) => `<div class="sp ${c}"><span class="sico">${icon(ic)}</span><div><b>${l}</b><small>${p} do salário</small></div><span class="num">${money(v)}</span></div>`).join('') +
-      `<div class="sp doa"><span class="sico">${icon('hand-heart')}</span><div><b>Doação</b><small>10% do salário</small></div><span class="num">${money(doa)}</span></div>`;
+    ].map(([ic, l, p, v, c]) => `<div class="sp ${c}"><span class="sico">${icon(ic)}</span><div><b>${l}</b><small>${p} do salário</small></div><span class="num">${money(v)}</span></div>`).join('');
     const diff = fixReal - fixIdeal, w = Math.max(fixReal, fixIdeal) || 1;
     let st;
     if (!fixReal) st = `<p class="st"><span class="tagst neutral">Sem dados</span> Marque suas contas como <b>fixas</b> para comparar.</p>`;
@@ -631,11 +630,18 @@
     const reachMonths = Math.log(1 + goal * PLAN_RM / inv) / Math.log(1 + PLAN_RM);
     const reachAge = Math.ceil(age + reachMonths / 12);
     let cls, title, txt;
+    const extra = reachAge - ret;
     if (need <= inv) { cls = 'ok'; title = 'Atingível'; txt = `Investindo os 20% sugeridos (${money(inv)} por mês) você chega lá${reachAge < ret ? `, e até antes: por volta dos ${reachAge} anos` : ''}.`; }
-    else if (need <= base * 0.35) { cls = 'mid'; title = 'Atingível com esforço'; txt = `Seria preciso investir ${pct(need, base)}% do salário, acima dos 20% sugeridos. Com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos.`; }
-    else { cls = 'bad'; title = 'Difícil no prazo escolhido'; txt = `Seria preciso investir ${pct(need, base)}% do salário. Com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos. Vale pensar em um prazo maior ou um valor menor.`; }
+    else if (need <= base * 0.35) { cls = 'mid'; title = 'Atingível com esforço'; txt = `Seria preciso investir ${pct(need, base)}% do salário, acima dos 20% sugeridos. Só com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos, ${extra} ${extra === 1 ? 'ano' : 'anos'} depois do que planejou.`; }
+    else { cls = 'bad'; title = 'Difícil no prazo escolhido'; txt = `Seria preciso investir ${pct(need, base)}% do salário. Só com os 20% (${money(inv)}) você chega lá por volta dos ${reachAge} anos, ${extra} ${extra === 1 ? 'ano' : 'anos'} depois do que planejou.`; }
+    const fv = (pm) => Math.round(pm * (g - 1) / PLAN_RM);
+    const have = fv(inv);
+    const realLine = invReal && invReal !== inv ? `<div class="pj-row"><span>Mantendo o que você investe hoje (${money(invReal)} por mês)</span><b>${money(fv(invReal))}</b><small>${pct(fv(invReal), goal)}% da meta</small></div>` : '';
     out.innerHTML = `<div class="need"><span>Para chegar lá aos ${ret} anos, invista por mês</span><b>${money(need)}</b><small>${pct(need, base)}% do salário, por ${ret - age} anos</small></div>
-      <div class="verdict ${cls}"><b>${title}</b><span>${txt}</span></div>`;
+      <div class="verdict ${cls}"><b>${title}</b><span>${txt}</span></div>
+      <div class="proj"><h3>Quanto você terá aos ${ret} anos</h3>
+        <div class="pj-row"><span>Investindo os 20% (${money(inv)} por mês) dos ${age} aos ${ret} anos</span><b>${money(have)}</b><small>${pct(have, goal)}% da meta · rende cerca de ${money(Math.round(have * 0.04 / 12))} por mês</small></div>${realLine}
+      </div>`;
   }
   $('#planBase').addEventListener('input', renderPlan);
   $('#planReserveBase').onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; state.settings.planReserve = b.dataset.r; renderPlan(); await Store.saveSettings(state.settings); };

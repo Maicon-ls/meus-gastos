@@ -536,3 +536,10 @@ small.muted, p.muted { color: var(--muted); font-size: 13px; line-height: 1.5; d
 .cc-inv .label svg { width: 16px; height: 16px; }
 .cc-inv #sumInv { font-weight: 700; color: #BFE3C8; font-variant-numeric: tabular-nums; }
 .tagst.mid { background: #FFF3DC; color: #7A5300; }
+
+/* V14: projeção até a idade escolhida */
+.proj { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+.pj-row { background: var(--bg); border-radius: 14px; padding: 14px; margin-top: 10px; }
+.pj-row span { display: block; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.pj-row b { display: block; font-size: 22px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; color: var(--primary-2); }
+.pj-row small { font-size: 12px; color: var(--muted); }

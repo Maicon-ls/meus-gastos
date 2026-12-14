@@ -25,6 +25,7 @@
   function todayStr() { const d = new Date(); return monthKey(d) + '-' + String(d.getDate()).padStart(2, '0'); }
   function shiftMonth(key, delta) { const [y, m] = key.split('-').map(Number); return monthKey(new Date(y, m - 1 + delta, 1)); }
   function monthLabel(key) { const [y, m] = key.split('-').map(Number); const s = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); }
+  const isThirdIn = (t) => t.type === 'receita' && (t.tag === 'terceiros-in' || t.tag === 'reembolso');
   function isPaid(t) { return t.type !== 'despesa' || (t.paid !== undefined ? !!t.paid : !(t.payment === 'fatura' || t.fixed)); }
   function tagById(id) { return state.tags.find((t) => t.id === id) || { id, name: id || 'Sem tag', color: '#9ca3af', type: 'despesa' }; }
   function monthTx() { return state.tx.filter((t) => t.date.slice(0, 7) === state.month); }
@@ -84,9 +85,8 @@
     $('#sumBills').textContent = money(sum(outs.filter((t) => t.payment === 'fatura')));
     $('#sumOther').textContent = money(sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')));
     $('#sumFixed').textContent = money(sum(outs.filter((t) => t.fixed)));
-    const spentThird = sum(outs.filter((t) => t.tag === 'terceiros')), backThird = sum(ins.filter((t) => t.tag === 'terceiros-in'));
-    $('#sumThird').textContent = money(Math.max(0, spentThird - backThird));
-    $('#thirdSub').textContent = spentThird || backThird ? `Usaram ${money(spentThird)} · devolveram ${money(backThird)}` : 'Despesa com a tag Terceiros entra aqui; a devolução é uma receita "Devolução de terceiros"';
+    // receitas de devolução de terceiros ou reembolso (continuam somando nas entradas)
+    $('#sumThird').textContent = money(sum(ins.filter(isThirdIn)));
 
     // Rosca por tag
     const byTag = {};
@@ -155,7 +155,7 @@
       else if (f.kind === 'fixa') { if (!t.fixed) return false; }
       else if (f.kind === 'apagar') { if (isPaid(t)) return false; }
       else if (f.kind === 'pixdin') { if (t.type !== 'despesa' || !(t.payment === 'pix' || t.payment === 'dinheiro')) return false; }
-      else if (f.kind === 'terceiros') { if (t.tag !== 'terceiros' && t.tag !== 'terceiros-in') return false; }
+      else if (f.kind === 'terceiros') { if (!isThirdIn(t)) return false; }
       if (f.tag && t.tag !== f.tag) return false;
       if (q && !((t.description || '') + ' ' + (t.company || '') + ' ' + (t.third || '')).toLowerCase().includes(q)) return false;
       return true;
@@ -226,7 +226,7 @@
     $$('.view').forEach((v) => { const on = v.id === 'view-' + view; v.classList.toggle('active', on); if (on) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); } });
     $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.go === view));
     $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts');
-    if (view === 'charts') renderCharts();
+    if (view === 'charts') showChartsYear();
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', (e) => {
@@ -534,8 +534,14 @@
   }
   $('#bars').addEventListener('click', (e) => { const c = e.target.closest('.col'); if (!c) return; state.chartSel = Number(c.dataset.m); renderCharts(); });
   $('#chartKind').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.chartKind = b.dataset.v; renderCharts(); };
-  $('#prevYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) - 1; renderCharts(); };
-  $('#nextYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) + 1; renderCharts(); };
+  // garante que os lançamentos fixos existam até dezembro do ano do gráfico (sem limite de anos)
+  async function showChartsYear() {
+    const year = state.chartYear || Number(state.month.slice(0, 4));
+    renderCharts();
+    if (await ensureRecurring(year + '-12')) { state.all = await Store.listTransactions(); state.tx = state.all.filter((t) => !t.skipped); renderCharts(); }
+  }
+  $('#prevYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) - 1; showChartsYear(); };
+  $('#nextYear').onclick = () => { state.chartYear = (state.chartYear || Number(state.month.slice(0, 4))) + 1; showChartsYear(); };
   $('#catSort').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.catSort = b.dataset.sort; renderHome(); };
 
   /* ---------------- Nome ---------------- */
@@ -601,7 +607,7 @@
   /* ---------------- Fixas ---------------- */
   function lastDayOf(mk) { const [y, m] = mk.split('-').map(Number); return new Date(y, m, 0).getDate(); }
   // Gera automaticamente os lançamentos fixos até o mês exibido (ou o mês atual, o que for maior).
-  async function ensureRecurring() {
+  async function ensureRecurring(until) {
     const all = state.all;
     let changed = false;
     // migração: fixas antigas sem grupo
@@ -615,7 +621,8 @@
       }
       changed = true;
     }
-    const upTo = state.month > monthKey(new Date()) ? state.month : monthKey(new Date());
+    let upTo = state.month > monthKey(new Date()) ? state.month : monthKey(new Date());
+    if (until && until > upTo) upTo = until;
     const groups = {};
     all.forEach((t) => { if (t.rec) (groups[t.rec] = groups[t.rec] || []).push(t); });
     const add = [];

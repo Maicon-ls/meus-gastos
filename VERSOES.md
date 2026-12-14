@@ -21,3 +21,4 @@ celular e não são afetados.
 | V12    | cfd9562 | Planejamento: linha de Doação (10% do salário, à parte dos 50/30/20); mais espaço na comparação das contas fixas |
 | V13    | 734f4f7 | Novo tipo de lançamento Investimento (tags Investimentos, Reserva de emergência, Previdência; pode ser fixo): sai do saldo mas fica fora de Saídas, Despesas fixas, gráfico de gastos e Contas a pagar; linha "Investido no mês" no Início; seção Investimentos na lista; Planejamento 50/20/20/10 com meta x investido |
 | V14    | ae75525 | Sem doação (volta 50/30/20); Viver de renda mostra quanto a pessoa terá aos X anos investindo 20% (e o que investe hoje, se diferente) e quantos anos a mais levaria para a meta |
+| V15    | 34fd980 | Rodapé de Ajustes mostra versão, data e horário da atualização (horário de Brasília) |

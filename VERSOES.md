@@ -23,3 +23,4 @@ celular e não são afetados.
 | V14    | ae75525 | Sem doação (volta 50/30/20); Viver de renda mostra quanto a pessoa terá aos X anos investindo 20% (e o que investe hoje, se diferente) e quantos anos a mais levaria para a meta |
 | V15    | 34fd980 | Rodapé de Ajustes mostra versão, data e horário da atualização (horário de Brasília) |
 | V16    | 5e7876c | Viver de renda: além dos 20%, mostra quanto a pessoa terá e quanto rende por mês com o valor que ela investe hoje |
+| V17    | a2e7959 | Viver de renda: escolha de rendimento (4% conservador padrão, Poupança, Caixinha/100% CDI, Tesouro Selic, CDB 110%, LCI/LCA 90%) com taxas do Banco Central menos IR e IPCA 12 meses, data da taxa e aviso; campo de quanto já tem investido e onde |

@@ -8,19 +8,20 @@
   const KEY = 'meusgastos.v1';
 
   const DEFAULT_TAGS = [
-    { id: 'mercado', name: 'Mercado', type: 'despesa', color: '#f59e0b' },
-    { id: 'farmacia', name: 'Farmácia', type: 'despesa', color: '#ef4444' },
-    { id: 'educacao', name: 'Educação', type: 'despesa', color: '#3b82f6' },
-    { id: 'terceiros', name: 'Terceiros', type: 'despesa', color: '#a855f7' },
-    { id: 'contas', name: 'Contas da casa', type: 'despesa', color: '#06b6d4' },
-    { id: 'moradia', name: 'Moradia', type: 'despesa', color: '#64748b' },
-    { id: 'transporte', name: 'Transporte', type: 'despesa', color: '#10b981' },
-    { id: 'beleza', name: 'Beleza', type: 'despesa', color: '#ec4899' },
-    { id: 'lazer', name: 'Lazer', type: 'despesa', color: '#84cc16' },
-    { id: 'outros', name: 'Outros', type: 'despesa', color: '#9ca3af' },
-    { id: 'salario', name: 'Salário', type: 'receita', color: '#16a34a' },
-    { id: 'extra', name: 'Renda extra', type: 'receita', color: '#22c55e' },
-    { id: 'reembolso', name: 'Reembolso', type: 'receita', color: '#4ade80' },
+    { id: 'mercado', name: 'Mercado', type: 'despesa', color: '#E0A526' },
+    { id: 'farmacia', name: 'Farmácia', type: 'despesa', color: '#D9566B' },
+    { id: 'educacao', name: 'Educação', type: 'despesa', color: '#3F7CC4' },
+    { id: 'terceiros', name: 'Terceiros', type: 'despesa', color: '#8A6FD1' },
+    { id: 'contas', name: 'Contas da casa', type: 'despesa', color: '#2BA8A0' },
+    { id: 'moradia', name: 'Moradia', type: 'despesa', color: '#235347' },
+    { id: 'transporte', name: 'Transporte', type: 'despesa', color: '#F08A3C' },
+    { id: 'beleza', name: 'Beleza', type: 'despesa', color: '#E57BB0' },
+    { id: 'lazer', name: 'Lazer', type: 'despesa', color: '#8EB69B' },
+    { id: 'outros', name: 'Outros', type: 'despesa', color: '#9AA5A0' },
+    { id: 'salario', name: 'Salário', type: 'receita', color: '#235347' },
+    { id: 'extra', name: 'Renda extra', type: 'receita', color: '#8EB69B' },
+    { id: 'reembolso', name: 'Reembolso', type: 'receita', color: '#2BA8A0' },
+    { id: 'terceiros-in', name: 'Devolução de terceiros', type: 'receita', color: '#8A6FD1' },
   ];
 
   function emptyDb() {
@@ -39,6 +40,11 @@
       }
       if (!this._db.tags || !this._db.tags.length) this._db.tags = DEFAULT_TAGS.slice();
       this._db.settings = this._db.settings || {};
+      // V2: cores novas para as tags padrão que ainda estão com a cor antiga
+      const OLD = {"mercado": "#f59e0b", "farmacia": "#ef4444", "educacao": "#3b82f6", "terceiros": "#a855f7", "contas": "#06b6d4", "moradia": "#64748b", "transporte": "#10b981", "beleza": "#ec4899", "lazer": "#84cc16", "outros": "#9ca3af", "salario": "#16a34a", "extra": "#22c55e", "reembolso": "#4ade80"};
+      this._db.tags.forEach((t) => { const d = DEFAULT_TAGS.find((x) => x.id === t.id); if (d && OLD[t.id] === t.color) t.color = d.color; });
+      DEFAULT_TAGS.forEach((d) => { if (!this._db.tags.some((t) => t.id === d.id)) this._db.tags.push(Object.assign({}, d)); });
+      try { this._save(); } catch (e) {}
       return this._db;
     },
     _save() { localStorage.setItem(KEY, JSON.stringify(this._db)); },

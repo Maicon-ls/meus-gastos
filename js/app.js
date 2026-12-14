@@ -64,7 +64,9 @@
     $('#sumBills').textContent = money(sum(outs.filter((t) => t.payment === 'fatura')));
     $('#sumOther').textContent = money(sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')));
     $('#sumFixed').textContent = money(sum(outs.filter((t) => t.fixed)));
-    $('#sumThird').textContent = money(sum(outs.filter((t) => t.tag === 'terceiros')));
+    const spentThird = sum(outs.filter((t) => t.tag === 'terceiros')), backThird = sum(ins.filter((t) => t.tag === 'terceiros-in'));
+    $('#sumThird').textContent = money(Math.max(0, spentThird - backThird));
+    $('#thirdSub').textContent = spentThird || backThird ? `Usaram ${money(spentThird)} · devolveram ${money(backThird)}` : 'Despesa com a tag Terceiros entra aqui; a devolução é uma receita "Devolução de terceiros"';
 
     // Rosca por tag
     const byTag = {};
@@ -88,21 +90,40 @@
 
     const due = outs.filter((t) => !isPaid(t)).sort((a, b) => a.date.localeCompare(b.date));
     $('#dueTotal').textContent = due.length ? money(sum(due)) : '';
-    $('#dueList').innerHTML = due.length ? due.map(txHtml).join('') : '<li class="empty">Tudo pago neste mês ✓</li>';
+    const dueShown = state.expandDue ? due : due.slice(0, 4);
+    $('#dueList').innerHTML = due.length ? dueShown.map(txHtml).join('') : '<li class="empty">Tudo pago neste mês ✓</li>';
+    $('#dueMore').classList.toggle('hidden', due.length <= 4);
+    $('#dueMore').textContent = state.expandDue ? 'Mostrar menos' : `Ver todas (${due.length})`;
     $('#dueActions').classList.toggle('hidden', !due.length);
 
-    const recent = list.slice().sort(sortTx).slice(0, 5);
+    const all = list.slice().sort(sortTx);
+    const recent = state.expandRecent ? all : all.slice(0, 4);
     $('#recentList').innerHTML = recent.length ? recent.map(txHtml).join('') : '<li class="empty">Sem lançamentos neste mês</li>';
+    $('#recentMore').classList.toggle('hidden', all.length <= 4);
+    $('#recentMore').textContent = state.expandRecent ? 'Mostrar menos' : `Ver todos do mês (${all.length})`;
   }
 
   function sortTx(a, b) { return b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''); }
+
+  // ícone da marca (Netflix, iFood, Uber…) quando a descrição ou a empresa citam uma
+  const norm = (s) => ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ') + ' ';
+  function brandOf(t) {
+    const text = norm(t.description + ' ' + t.company);
+    return (window.BRANDS || []).find((b) => b.kw.some((k) => text.includes(' ' + k + ' '))) || null;
+  }
+  function lightColor(hex) { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 200; }
+  function icoHtml(t, tag) {
+    const b = brandOf(t);
+    if (b) return `<div class="ico brand" style="background:${b.hex}" title="${esc(b.title)}"><svg viewBox="0 0 24 24"><path fill="${lightColor(b.hex) ? '#051F20' : '#fff'}" d="${b.d}"/></svg></div>`;
+    return `<div class="ico" style="background:${tag.color}">${esc(tag.name.charAt(0).toUpperCase())}</div>`;
+  }
 
   function txHtml(t) {
     const tag = tagById(t.tag);
     const sub = [tag.name, t.type === 'despesa' ? PAY[t.payment] : null, t.company, t.third ? 'Usado por ' + t.third : null].filter(Boolean).map(esc).join(' · ');
     const title = esc(t.description || t.company || tag.name);
     return `<li class="tx" data-id="${t.id}">
-      <div class="ico" style="background:${tag.color}">${esc(tag.name.charAt(0).toUpperCase())}</div>
+      ${icoHtml(t, tag)}
       <div class="info"><div class="t1">${title}${t.inst ? `<span class="badge">${t.inst.n}/${t.inst.of}</span>` : ''}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
       <div class="right"><div class="v ${t.type === 'receita' ? 'in' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>${t.type === 'despesa' ? `<button type="button" class="paybtn ${isPaid(t) ? 'yes' : 'no'}" data-pay="${t.id}">${isPaid(t) ? 'Pago ✓' : 'A pagar'}</button>` : ''}</div>
     </li>`;
@@ -115,6 +136,8 @@
       else if (f.kind === 'cartao' || f.kind === 'fatura') { if (t.type !== 'despesa' || t.payment !== f.kind) return false; }
       else if (f.kind === 'fixa') { if (!t.fixed) return false; }
       else if (f.kind === 'apagar') { if (isPaid(t)) return false; }
+      else if (f.kind === 'pixdin') { if (t.type !== 'despesa' || !(t.payment === 'pix' || t.payment === 'dinheiro')) return false; }
+      else if (f.kind === 'terceiros') { if (t.tag !== 'terceiros' && t.tag !== 'terceiros-in') return false; }
       if (f.tag && t.tag !== f.tag) return false;
       if (q && !((t.description || '') + ' ' + (t.company || '') + ' ' + (t.third || '')).toLowerCase().includes(q)) return false;
       return true;
@@ -233,7 +256,8 @@
     $('#paidBox').classList.toggle('hidden', f.type !== 'despesa');
     $('#fPay').value = f.payment || 'cartao';
     if (!state.paidTouched) $('#fPaid').checked = !(f.payment === 'fatura' || $('#fFixed').checked);
-    $('#fThird').classList.toggle('hidden', !(f.type === 'despesa' && f.tag === 'terceiros'));
+    $('#fThird').classList.toggle('hidden', !(f.tag === 'terceiros' || f.tag === 'terceiros-in'));
+    $('#fThird').placeholder = f.tag === 'terceiros-in' ? 'Quem devolveu? (opcional)' : 'Quem usou o cartão? (opcional)';
     $('#instBox').classList.toggle('hidden', !(f.type === 'despesa' && !f.id));
     updInstHint();
     $('#fixedLabel').textContent = f.type === 'despesa' ? 'Despesa fixa (repete todo mês)' : 'Entrada fixa (repete todo mês)';
@@ -302,7 +326,7 @@
     if (!f.amount) { toast('Informe o valor'); $('#fAmount').focus(); return; }
     f.description = $('#fDesc').value.trim();
     f.company = $('#fCompany').value.trim();
-    f.third = f.tag === 'terceiros' ? $('#fThird').value.trim() : '';
+    f.third = (f.tag === 'terceiros' || f.tag === 'terceiros-in') ? $('#fThird').value.trim() : '';
     f.date = $('#fDate').value || todayStr();
     f.fixed = $('#fFixed').checked;
     f.paid = f.type === 'despesa' ? $('#fPaid').checked : true;
@@ -406,6 +430,15 @@
     if (lg) { state.filter.tag = lg.dataset.tag; state.filter.kind = ''; $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c.dataset.v === '')); renderList(); go('list'); }
   });
 
+  /* ---------------- Atalhos e expandir ---------------- */
+  $('#dueMore').onclick = () => { state.expandDue = !state.expandDue; renderHome(); };
+  $('#recentMore').onclick = () => { state.expandRecent = !state.expandRecent; renderHome(); };
+  $$('[data-filter]').forEach((b) => { b.onclick = () => {
+    state.filter.kind = b.dataset.filter; state.filter.tag = '';
+    $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c.dataset.v === state.filter.kind));
+    renderList(); go('list');
+  }; });
+
   /* ---------------- Filtros ---------------- */
   $('#filterType').onclick = (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
@@ -417,7 +450,8 @@
   $('#search').oninput = (e) => { state.filter.q = e.target.value; renderList(); };
 
   /* ---------------- Tags ---------------- */
-  const PALETTE = ['#f59e0b', '#ef4444', '#3b82f6', '#a855f7', '#06b6d4', '#10b981', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#eab308'];
+  // cores bem diferentes entre si para o gráfico
+  const PALETTE = ['#E0A526', '#3F7CC4', '#D9566B', '#8A6FD1', '#2BA8A0', '#F08A3C', '#E57BB0', '#235347', '#8EB69B', '#6B7C93', '#B5651D', '#1F9BD1'];
   $('#view-settings').addEventListener('change', async (e) => {
     if (e.target.type !== 'color') return;
     const id = e.target.closest('li').dataset.id;

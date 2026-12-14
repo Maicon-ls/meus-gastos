@@ -265,7 +265,7 @@
     $('#fThird').value = f.third || '';
     $('#fDate').value = f.date;
     $('#fFixed').checked = !!f.fixed;
-    $('#fPaid').checked = tx ? isPaid(tx) : (draft ? draft.paid : true);
+    $('#fPaid').checked = tx ? isPaid(tx) : (draft ? draft.paid : false);
     state.paidTouched = !!tx || !!draft;
     $('#newTagBox').classList.add('hidden');
     $('#fDelete').classList.toggle('hidden', !f.id);
@@ -301,7 +301,7 @@
     $('#payBox').classList.toggle('hidden', f.type !== 'despesa');
     $('#paidBox').classList.toggle('hidden', f.type !== 'despesa');
     $('#fPay').value = f.payment || 'cartao';
-    if (!state.paidTouched) $('#fPaid').checked = !(f.payment === 'fatura' || $('#fFixed').checked);
+    if (!state.paidTouched) $('#fPaid').checked = false; // a pessoa marca se já pagou
     $('#fThird').classList.toggle('hidden', !(f.tag === 'terceiros' || f.tag === 'terceiros-in'));
     $('#fThird').placeholder = f.tag === 'terceiros-in' ? 'Quem devolveu? (opcional)' : 'Quem usou o cartão? (opcional)';
     $('#instBox').classList.toggle('hidden', !(f.type === 'despesa' && !f.id));

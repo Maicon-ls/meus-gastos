@@ -26,3 +26,4 @@ celular e não são afetados.
 | V17    | a2e7959 | Viver de renda: escolha de rendimento (4% conservador padrão, Poupança, Caixinha/100% CDI, Tesouro Selic, CDB 110%, LCI/LCA 90%) com taxas do Banco Central menos IR e IPCA 12 meses, data da taxa e aviso; campo de quanto já tem investido e onde |
 | V18    | eef754b | Taxas: poupança calculada pela regra oficial (Selic + TR) em vez da série que falhava; novas tentativas por série; usa a última taxa salva se uma falhar; service worker não intercepta o Banco Central |
 | V19    | 6955230 | Viver de renda: sem a linha separada do valor já investido; ele é somado nas duas projeções (20% e o que investe hoje) quando preenchido |
+| V20    | 53bd8b3 | Contador anônimo GoatCounter (minhasfinancas): conta aberturas e, uma vez por dia por aparelho, a faixa de uso (primeiro dia, 1ª semana, 1º mês, 1 a 3 meses, mais de 3 meses); aviso em Ajuda > Seus dados |

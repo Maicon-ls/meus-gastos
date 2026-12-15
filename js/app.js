@@ -213,6 +213,7 @@
         `<li data-id="${esc(t.id)}"><input type="color" value="${t.color}" aria-label="Cor"><button class="nm">${esc(t.name)}</button><button class="rm" aria-label="Remover">×</button></li>`).join('');
     });
     if (document.activeElement !== $('#userName')) $('#userName').value = state.settings.name || '';
+    renderBackup();
     const hasPin = !!state.settings.pinHash;
     $('#pinBtn').textContent = hasPin ? 'Trocar PIN' : 'Definir PIN';
     $('#pinRemove').classList.toggle('hidden', !hasPin);
@@ -890,9 +891,79 @@
   }
   $('#exportCsv').onclick = () => { if (!state.tx.length) return toast('Nada para exportar'); download('meus-gastos.csv', csv(state.tx), 'text/csv;charset=utf-8'); };
   $('#exportCsvMonth').onclick = () => { const l = monthTx(); if (!l.length) return toast('Nada neste mês'); download('meus-gastos-' + state.month + '.csv', csv(l), 'text/csv;charset=utf-8'); };
-  $('#backup').onclick = async () => {
+
+  /* ---------------- Backup automático ---------------- */
+  const BK_DAYS = { diario: 1, semanal: 7, mensal: 30 };
+  const BK_NAME = { diario: 'diário', semanal: 'semanal', mensal: 'mensal' };
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  async function doBackup(silent) {
     const data = await Store.exportAll(); delete data.settings;
     download('backup-meus-gastos-' + todayStr() + '.json', JSON.stringify(data, null, 1), 'application/json');
+    state.settings.backupLast = todayStr(); await Store.saveSettings(state.settings); renderBackup();
+    if (!silent) toast('Backup salvo ✓');
+  }
+  const fmtD = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
+  function bkDue() {
+    const f = state.settings.backupFreq;
+    if (!BK_DAYS[f] || !state.all.length) return false;
+    const last = state.settings.backupLast;
+    if (!last) return true;
+    return (new Date(todayStr() + 'T12:00') - new Date(last + 'T12:00')) / 86400000 >= BK_DAYS[f];
+  }
+  function renderBackup() {
+    const f = state.settings.backupFreq || 'nunca', m = state.settings.backupMode || 'auto';
+    $('#bkFreq').value = f; $('#bkMode').value = m; $('#bkMode').closest('.bk-row').classList.toggle('hidden', f === 'nunca');
+    const last = state.settings.backupLast ? `Último backup: ${fmtD(state.settings.backupLast)}.` : 'Nenhum backup feito ainda.';
+    $('#bkInfo').textContent = f === 'nunca' ? last : `${last} ${m === 'auto' ? 'O app salva sozinho' : 'O app lembra você'} ${f === 'diario' ? 'todo dia' : f === 'semanal' ? 'toda semana' : 'todo mês'}, quando for aberto.`;
+  }
+  $('#bkFreq').onchange = async (e) => { state.settings.backupFreq = e.target.value; state.settings.backupAsked = true; await Store.saveSettings(state.settings); renderBackup(); };
+  $('#bkMode').onchange = async (e) => { state.settings.backupMode = e.target.value; await Store.saveSettings(state.settings); renderBackup(); };
+  function backupSetup() {
+    return new Promise((resolve) => {
+      const el = document.createElement('div');
+      el.className = 'modal';
+      el.innerHTML = `<div class="modal-box bk-box">
+        <div class="bk-ico">${icon('shield')}</div>
+        <p class="bk-t">Backup automático</p>
+        <div class="hint">Seus lançamentos ficam só neste aparelho. Um backup guarda uma cópia, para você não perder nada se trocar de celular ou apagar o app.</div>
+        <div class="bk-q">Com que frequência?</div>
+        <div class="seg seg3 bk-seg" data-k="f"><button type="button" data-v="diario">Diário</button><button type="button" data-v="semanal" class="active">Semanal</button><button type="button" data-v="mensal">Mensal</button></div>
+        <div class="bk-q">Como você prefere?</div>
+        <div class="seg bk-seg" data-k="m"><button type="button" data-v="auto" class="active">Salvar sozinho</button><button type="button" data-v="lembrar">Só me lembrar</button></div>
+        <div class="hint bk-note">${isIOS ? 'No iPhone, o app prepara o arquivo e você só toca em Salvar.' : 'O arquivo vai para a pasta de downloads.'} Você pode mudar isso depois em Ajustes.</div>
+        <button type="button" class="btn" data-ok>Salvar escolha</button>
+        <button type="button" class="btn ghost" data-no>Agora não</button></div>`;
+      const pick = { f: 'semanal', m: 'auto' };
+      el.querySelectorAll('.bk-seg').forEach((s) => { s.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pick[s.dataset.k] = b.dataset.v; s.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b)); }; });
+      el.querySelector('[data-ok]').onclick = () => { el.remove(); resolve(pick); };
+      el.querySelector('[data-no]').onclick = () => { el.remove(); resolve(null); };
+      document.body.appendChild(el);
+    });
+  }
+  async function backupCheck() {
+    if (!state.settings.backupAsked) {
+      const r = await backupSetup();
+      state.settings.backupAsked = true;
+      state.settings.backupFreq = r ? r.f : 'nunca';
+      state.settings.backupMode = r ? r.m : 'auto';
+      await Store.saveSettings(state.settings); renderBackup();
+      if (r) {
+        if (state.all.length) await doBackup(false); // primeiro backup já com o toque da pessoa
+        else toast('Backup ' + BK_NAME[r.f] + ' ativado ✓');
+      }
+      return;
+    }
+    if (!bkDue()) return;
+    const f = state.settings.backupFreq;
+    if (state.settings.backupMode === 'auto' && !isIOS) { await doBackup(true); toast('Backup ' + BK_NAME[f] + ' salvo nos downloads ✓'); return; }
+    const msg = state.settings.backupMode === 'auto'
+      ? `Seu backup ${BK_NAME[f]} está pronto. Toque em Salvar e escolha onde guardar (por exemplo, Arquivos).`
+      : `Está na hora do seu backup ${BK_NAME[f]}. Último: ${state.settings.backupLast ? fmtD(state.settings.backupLast) : 'nenhum'}.`;
+    const v = await ask(msg, [{ v: 'save', label: 'Salvar backup agora' }]);
+    if (v === 'save') await doBackup(false);
+  }
+  $('#backup').onclick = async () => {
+    await doBackup(false);
   };
   $('#restore').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -1080,6 +1151,7 @@
     }
     sessionStorage.setItem('mg.welcomed', '1');
     $('#welcome').classList.add('hidden');
+    setTimeout(backupCheck, 400);
   });
   function maybeWelcome() { if (!sessionStorage.getItem('mg.welcomed')) showWelcome(); }
   $('#helpMore').onclick = () => {

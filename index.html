@@ -244,7 +244,7 @@
           <details class="g-item"><summary><i data-icon="house" class=""></i><span>A tela de Início</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ul><li><b>Cartão verde</b>: o saldo que ainda sobra no mês, com entradas e saídas. Toque em Entradas ou Saídas para ver a lista.</li><li><b>Caixinhas</b>: quanto saiu no cartão, em faturas, em Pix/dinheiro, nas despesas fixas e quanto voltou de terceiros. Toque para ver os lançamentos.</li><li><b>Onde estou gastando</b>: gráfico por categoria; ordene por valor ou em ordem alfabética.</li><li>Use as setas do mês para ver outros meses.</li></ul></div></details>
           <details class="g-item"><summary><i data-icon="list" class=""></i><span>Lançamentos (fluxo de caixa)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Mostra o mês como um fluxo de caixa: <b>Entradas</b> em cima, <b>Saídas</b> embaixo e o <b>saldo do mês</b> no fim. Ordene por <b>data</b>, <b>valor</b> ou <b>A–Z</b> (toque de novo para inverter), filtre por tipo ou tag e busque pela descrição. Toque em um lançamento para editar.</p></div></details>
           <details class="g-item"><summary><i data-icon="chart-column" class=""></i><span>Gráficos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Barras com os 12 meses do ano. Escolha <b>Receitas</b>, <b>Despesas</b> ou <b>Saldo restante</b> e toque em um mês para ver o valor. Embaixo aparecem o total do ano e a média por mês.</p><p>Em <b>Planejamento</b> o app sugere como dividir o salário (50% contas fixas, 30% lazer, 20% investimentos), compara com as suas despesas fixas de verdade, mostra a reserva de emergência e quanto você precisaria juntar para viver de renda, com base na sua idade.</p></div></details>
-          <details class="g-item"><summary><i data-icon="sheet" class=""></i><span>Excel e backup</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes</b> (botão redondo no topo): <b>Exportar para Excel</b> gera uma planilha com todos os lançamentos. <b>Salvar backup</b> guarda uma cópia que pode ser restaurada depois, por exemplo ao trocar de celular.</p></div></details>
+          <details class="g-item"><summary><i data-icon="sheet" class=""></i><span>Excel e backup</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes</b> (botão redondo no topo): <b>Exportar para Excel</b> gera uma planilha com todos os lançamentos. <b>Salvar backup</b> guarda uma cópia que pode ser restaurada depois, por exemplo ao trocar de celular.</p><p><b>Backup automático</b>: escolha a frequência (diário, semanal ou mensal) e se o app salva sozinho ou só lembra você. O arquivo é gerado quando você abre o app e o prazo já venceu, e vai para a pasta de downloads (no iPhone, basta tocar em Salvar e escolher Arquivos).</p></div></details>
           <details class="g-item"><summary><i data-icon="lock" class=""></i><span>PIN e palavra de segurança</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes → Segurança</b> você cria um PIN de 4 dígitos e uma palavra de segurança. Se esquecer o PIN, toque em <b>"Esqueci o PIN"</b> e use a palavra para criar outro.</p></div></details>
           <details class="g-item"><summary><i data-icon="shield" class=""></i><span>Seus dados</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Seus lançamentos ficam guardados só neste aparelho e nunca vão para a internet. O app usa apenas um contador anônimo (GoatCounter) que registra que ele foi aberto e há quanto tempo está em uso neste aparelho, sem nome, sem valores e sem cookies. Por isso, faça um backup de vez em quando. Atenção: no iPhone, o site aberto no Safari e o app instalado na tela de início guardam dados separados; use sempre o app instalado.</p></div></details>
           <details class="g-item"><summary><i data-icon="smartphone" class=""></i><span>Instalar no celular</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p><b>Android (Chrome)</b>: menu ⋮ → Adicionar à tela inicial. <b>iPhone (Safari)</b>: Compartilhar → Adicionar à Tela de Início. Depois é só abrir pelo ícone, como qualquer aplicativo.</p></div></details>
@@ -291,6 +291,10 @@
         <button class="btn ghost" id="exportCsvMonth">Exportar só o mês exibido</button>
         <button class="btn ghost" id="backup"><i data-icon="download" class=""></i> Salvar backup</button>
         <label class="btn ghost file"><i data-icon="upload" class=""></i> Restaurar backup<input type="file" id="restore" accept="application/json,.json"></label>
+        <h3 class="bk-h">Backup automático</h3>
+        <div class="bk-row"><label for="bkFreq">Frequência</label><select id="bkFreq"><option value="nunca">Desligado</option><option value="diario">Diário</option><option value="semanal">Semanal</option><option value="mensal">Mensal</option></select></div>
+        <div class="bk-row"><label for="bkMode">Como</label><select id="bkMode"><option value="auto">Salvar sozinho</option><option value="lembrar">Só me lembrar</option></select></div>
+        <p class="hint" id="bkInfo"></p>
       </div>
 
       <div class="card">
@@ -310,7 +314,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V20 · atualizado em 14/12/2026 às 21:02</p>
+      <p class="version">Minhas Finanças · V21 · atualizado em 15/12/2026 às 09:38</p>
     </section>
   </main>
 

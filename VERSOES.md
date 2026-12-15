@@ -27,3 +27,4 @@ celular e não são afetados.
 | V18    | eef754b | Taxas: poupança calculada pela regra oficial (Selic + TR) em vez da série que falhava; novas tentativas por série; usa a última taxa salva se uma falhar; service worker não intercepta o Banco Central |
 | V19    | 6955230 | Viver de renda: sem a linha separada do valor já investido; ele é somado nas duas projeções (20% e o que investe hoje) quando preenchido |
 | V20    | 53bd8b3 | Contador anônimo GoatCounter (minhasfinancas): conta aberturas e, uma vez por dia por aparelho, a faixa de uso (primeiro dia, 1ª semana, 1º mês, 1 a 3 meses, mais de 3 meses); aviso em Ajuda > Seus dados |
+| V21    | ae1a584 | Backup automático: pergunta na primeira entrada (frequência diário/semanal/mensal e modo salvar sozinho/só lembrar), opção em Ajustes, gera o arquivo ao abrir quando o prazo vence (no iPhone pede um toque em Salvar) |

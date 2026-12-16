@@ -31,3 +31,4 @@ celular e não são afetados.
 | V22    | 51f07ff | Campos de preenchimento maiores e mais visíveis (fundo branco, borda mais escura, destaque ao tocar), no app oficial e na Beta |
 | V23    | 8786873 | Textos mais naturais (revisão anti-texto de IA): formas neutras em vez de (a)/(o), menos "sozinho", sem ✓ nos avisos, aviso do Planejamento mais curto, Entradas/Saídas e Pix/Dinheiro iguais na tela e na Ajuda, sem chip/NFC decorativos no cartão de saldo; oficial e Beta |
 | V24    | 3a0b5c2 | Ajustes > Tags: campo do nome da nova tag em linha inteira, com tipo e botão Adicionar embaixo; oficial e Beta |
+| V25    | (este PR) | Preencher por voz no formulário: fala uma frase ("gastei 45 reais no mercado ontem no Pix") e o app preenche valor, descrição, tag, data, pagamento, parcelas e fixo para conferir; guia na Ajuda; só no app oficial (não na Beta) |

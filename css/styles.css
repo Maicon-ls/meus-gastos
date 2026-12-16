@@ -580,3 +580,11 @@ input::placeholder { color: #6E7D75; opacity: 1; }
 .pick-in:focus-within { outline: none; border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(35,83,71,.15); }
 .amount input { min-height: 56px; border-bottom: 2px solid #C3D3C8 !important; border-radius: 0; }
 .amount input:focus { border-bottom-color: var(--primary-2) !important; }
+
+/* Comando de voz (V25) */
+.voice-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 10px 0 0; border-radius: 12px; border: 1.5px dashed #8EB69B; background: #F3FAF5; color: var(--primary); font-weight: 600; font-size: 15px; }
+.voice-btn .i { width: 20px; height: 20px; }
+.voice-btn.on { border-style: solid; border-color: var(--primary-2); background: #DAF1DE; }
+.voice-btn.on .i { color: #D9566B; animation: voicePulse 1s ease-in-out infinite; }
+@keyframes voicePulse { 50% { transform: scale(1.18); opacity: .6; } }
+.voice-hint { margin: 6px 2px 0; font-size: 13px; color: var(--muted); text-align: center; }

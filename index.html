@@ -234,6 +234,7 @@
           <details class="g-item"><summary><span>Como o app ajuda você</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>O app mostra, num só lugar, quanto entrou, quanto saiu e quanto sobra no mês. Assim você vê para onde o dinheiro está indo e quais contas ainda faltam pagar.</p></div></details>
           <details class="g-item"><summary><span>Primeiros passos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ol><li>Lance o seu <b>salário</b> como <b>Receita</b> e marque <b>"Entrada fixa"</b>: ele passa a aparecer todo mês.</li><li>Lance as <b>contas fixas</b> (aluguel, escola, internet, água, luz) como <b>Despesa</b> marcada como <b>fixa</b>.</li><li>No dia a dia, toque no <b>+</b> sempre que gastar.</li></ol></div></details>
           <details class="g-item"><summary><span>Lançar uma despesa (saída)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Toque no botão <b>+</b>, deixe <b>Despesa</b> selecionado e preencha:</p><ul><li><b>Valor</b>: digite só os números; a vírgula entra automaticamente.</li><li><b>Descrição</b>: o que foi (ex.: Remédio, Conta de luz).</li><li><b>Tag</b>: a categoria do gasto. A última opção, <b>"+ Nova tag"</b>, cria uma categoria na hora.</li><li><b>Pagamento</b>: Cartão, Fatura externa (água, luz…), Pix/Débito ou Dinheiro.</li><li><b>Empresa</b> (opcional): onde comprou. Para marcas conhecidas (Netflix, iFood, Uber…) aparece o logotipo.</li><li><b>Data</b>, <b>Parcelas</b>, <b>Já está pago</b> e <b>Despesa fixa</b>, explicados abaixo.</li></ul></div></details>
+          <details class="g-item"><summary><span>Preencher por voz</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>No formulário, toque em <b>Preencher por voz</b> e fale o lançamento numa frase, por exemplo: <b>"gastei 45 reais no mercado ontem no Pix"</b> ou <b>"recebi 3.500 de salário dia 5"</b>.</p><ul><li>O app preenche valor, descrição, tag, data, pagamento, parcelas ("em 3 vezes") e fixo ("todo mês"). Confira e toque em <b>Salvar</b>.</li><li>Precisa de internet na hora de falar. O áudio é processado pelo Google (Android) ou pela Apple (iPhone).</li><li>Se o botão não aparecer ou falhar (comum no app instalado no iPhone), toque no campo e use o microfone do teclado do celular.</li></ul></div></details>
           <details class="g-item"><summary><span>Lançar uma receita (entrada)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>No mesmo botão <b>+</b>, escolha <b>Receita</b>. Use para salário, renda extra, reembolsos e devoluções. Receitas somam no saldo do mês.</p></div></details>
           <details class="g-item"><summary><span>Lançar um investimento</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Dinheiro que sai da conta para ser guardado (Tesouro, CDB, poupança, previdência, reserva de emergência) não é gasto. Lance como <b>Investimento</b>, o terceiro botão no topo do formulário.</p><ul><li>Ele sai do saldo do mês, porque o dinheiro saiu da conta, mas aparece separado em <b>Investido no mês</b>.</li><li>Não entra em Saídas, em Despesas fixas, no gráfico de gastos nem em Contas a pagar.</li><li>Marque <b>Investimento fixo</b> para ele se repetir todo mês.</li><li>No Planejamento, o valor investido é comparado com a meta de 20% do salário.</li></ul></div></details>
           <details class="g-item"><summary><span>Lançamentos fixos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Marque <b>fixa</b> em tudo o que se repete todo mês. O app cria o lançamento nos meses seguintes, sem data para acabar.</p><ul><li>Ao <b>editar</b> um fixo, você escolhe: <b>só este mês</b>, <b>este e os próximos</b> ou <b>todos</b>. Útil para um aumento de salário ou de aluguel.</li><li>Ao <b>excluir</b>, você escolhe tirar <b>só deste mês</b> ou <b>parar de repetir</b>.</li></ul></div></details>
@@ -313,7 +314,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V24 · atualizado em 16/12/2026 às 19:19</p>
+      <p class="version">Minhas Finanças · V25 · atualizado em 16/12/2026 às 19:45</p>
     </section>
   </main>
 
@@ -336,6 +337,8 @@
       <button type="button" data-v="receita">Receita</button>
       <button type="button" data-v="investimento">Investimento</button>
     </div>
+    <button type="button" class="voice-btn hidden" id="fVoice"><i data-icon="mic" class=""></i><span id="fVoiceLabel">Preencher por voz</span></button>
+    <p class="voice-hint hidden" id="fVoiceText"></p>
     <label class="amount">
       <span>R$</span>
       <input id="fAmount" inputmode="numeric" placeholder="0,00" required>
@@ -387,6 +390,7 @@
   <script src="js/icons.js"></script>
   <script src="js/brands.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/voice.js"></script>
   <script src="js/app.js"></script>
   <!-- Contador anônimo de uso (GoatCounter): sem cookies, sem nome e sem valores -->
   <script data-goatcounter="https://minhasfinancas.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="https://gc.zgo.at/count.js"></script>

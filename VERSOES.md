@@ -30,3 +30,4 @@ celular e não são afetados.
 | V21    | ae1a584 | Backup automático: pergunta na primeira entrada (frequência diário/semanal/mensal e modo salvar sozinho/só lembrar), opção em Ajustes, gera o arquivo ao abrir quando o prazo vence (no iPhone pede um toque em Salvar) |
 | V22    | 51f07ff | Campos de preenchimento maiores e mais visíveis (fundo branco, borda mais escura, destaque ao tocar), no app oficial e na Beta |
 | V23    | 8786873 | Textos mais naturais (revisão anti-texto de IA): formas neutras em vez de (a)/(o), menos "sozinho", sem ✓ nos avisos, aviso do Planejamento mais curto, Entradas/Saídas e Pix/Dinheiro iguais na tela e na Ajuda, sem chip/NFC decorativos no cartão de saldo; oficial e Beta |
+| V24    | 3a0b5c2 | Ajustes > Tags: campo do nome da nova tag em linha inteira, com tipo e botão Adicionar embaixo; oficial e Beta |

@@ -265,10 +265,6 @@ html, body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", 
   background: linear-gradient(135deg, #0B2B26 0%, #163832 50%, #235347 100%); box-shadow: 0 12px 28px rgba(11,43,38,.22); }
 .hero.cc::after { content: ""; position: absolute; right: -60px; top: -80px; width: 220px; height: 220px; border-radius: 50%; background: rgba(218,241,222,.06); pointer-events: none; }
 .cc-top { display: flex; justify-content: space-between; align-items: flex-start; }
-.cc-chip { width: 42px; height: 32px; border-radius: 7px; background: linear-gradient(135deg, #E9E3C7, #C9BE8F 55%, #E4DCB8); position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
-.cc-chip i { position: absolute; left: 0; right: 0; height: 1px; background: rgba(0,0,0,.22); }
-.cc-chip i:nth-child(1) { top: 10px; } .cc-chip i:nth-child(2) { top: 20px; }
-.cc-chip i:nth-child(3) { top: 0; bottom: 0; left: 50%; width: 1px; height: auto; right: auto; }
 .hero .big { font-size: 36px; font-weight: 800; margin: 8px 0 14px; font-variant-numeric: tabular-nums; }
 .hero .row2 button { flex: 1; text-align: left; color: #fff; background: rgba(218,241,222,.1); border: 1px solid rgba(218,241,222,.16); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .hero .row2 button:active { background: rgba(218,241,222,.2); }
@@ -277,7 +273,6 @@ html, body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", 
 .hero .row2 span:last-child { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
 .cc-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .cc-foot .hint { margin: 0; }
-.cc-foot .nfc { width: 22px; height: 22px; color: rgba(218,241,222,.7); }
 
 /* caixinhas */
 .stat { border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(5,31,32,.04); }

@@ -24,10 +24,10 @@
       <div class="w-logo"><i data-icon="wallet" class=""></i></div>
       <div class="w-app">Minhas Finanças</div>
       <h1 id="wTitle">Olá!</h1>
-      <div class="w-sub" id="wSub">Seja bem-vindo(a)</div>
-      <p class="w-tag">Seu dinheiro organizado em poucos minutos.</p>
+      <div class="w-sub" id="wSub">Boas-vindas</div>
+      <p class="w-tag">Anote o que entra e o que sai e veja quanto sobra no mês.</p>
       <div id="wNameBox" class="hidden">
-        <label for="wName">Como você quer ser chamada(o)?</label>
+        <label for="wName">Como quer que a gente te chame?</label>
         <input id="wName" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
       </div>
       <button type="submit" class="btn">Avançar</button>
@@ -66,7 +66,6 @@
       <div class="hero cc">
         <div class="cc-top">
           <div class="label">Saldo restante do mês</div>
-          <span class="cc-chip" aria-hidden="true"><i></i><i></i><i></i></span>
         </div>
         <div class="big" id="sumSaldo">R$ 0,00</div>
         <div class="row2">
@@ -75,13 +74,13 @@
         </div>
         <button class="cc-inv hidden" id="invRow" data-filter="investimento"><span class="label"><i data-icon="piggy-bank" class=""></i> Investido no mês</span><span id="sumInv">R$ 0,00</span></button>
         <div class="bar"><div id="usedBar"></div></div>
-        <div class="cc-foot"><span class="hint" id="usedHint"></span><i data-icon="nfc" class="nfc"></i></div>
+        <div class="cc-foot"><span class="hint" id="usedHint"></span></div>
       </div>
 
       <div class="stats">
         <button class="stat neutral" data-filter="cartao"><span class="sico"><i data-icon="credit-card" class=""></i></span><span class="label">Cartão</span><span class="num" id="sumCard">R$ 0,00</span></button>
         <button class="stat neutral" data-filter="fatura"><span class="sico"><i data-icon="receipt" class=""></i></span><span class="label">Faturas</span><span class="num" id="sumBills">R$ 0,00</span></button>
-        <button class="stat neutral" data-filter="pixdin"><span class="sico"><i data-icon="banknote" class=""></i></span><span class="label">Pix / Dinheiro</span><span class="num" id="sumOther">R$ 0,00</span></button>
+        <button class="stat neutral" data-filter="pixdin"><span class="sico"><i data-icon="banknote" class=""></i></span><span class="label">Pix/Dinheiro</span><span class="num" id="sumOther">R$ 0,00</span></button>
         <button class="stat neutral" data-filter="fixa"><span class="sico"><i data-icon="repeat" class=""></i></span><span class="label">Despesas fixas</span><span class="num" id="sumFixed">R$ 0,00</span></button>
         <button class="stat" data-filter="terceiros"><span class="sico"><i data-icon="hand-coins" class=""></i></span><span class="label">Recebido de terceiros</span><span class="num" id="sumThird">R$ 0,00</span><span class="sub hidden" id="thirdSub"></span></button>
       </div>
@@ -118,8 +117,8 @@
         <input type="search" id="search" placeholder="Buscar descrição ou empresa">
         <div class="chips scroll" id="filterType">
           <button class="chip active" data-v="">Todos</button>
-          <button class="chip" data-v="receita">Receitas</button>
-          <button class="chip" data-v="despesa">Despesas</button>
+          <button class="chip" data-v="receita">Entradas</button>
+          <button class="chip" data-v="despesa">Saídas</button>
           <button class="chip" data-v="investimento">Investimentos</button>
           <button class="chip" data-v="cartao">Cartão</button>
           <button class="chip" data-v="fatura">Faturas</button>
@@ -153,8 +152,8 @@
           <div class="yearsel"><button class="icon-btn sm" id="prevYear" aria-label="Ano anterior"><i data-icon="chevron-left" class=""></i></button><span id="yearLabel">2026</span><button class="icon-btn sm" id="nextYear" aria-label="Próximo ano"><i data-icon="chevron-right" class=""></i></button></div>
         </div>
         <div class="seg seg3" id="chartKind">
-          <button type="button" data-v="receita">Receitas</button>
-          <button type="button" data-v="despesa" class="active">Despesas</button>
+          <button type="button" data-v="receita">Entradas</button>
+          <button type="button" data-v="despesa" class="active">Saídas</button>
           <button type="button" data-v="saldo">Saldo restante</button>
         </div>
         <div class="chart-head"><div class="label" id="chartSelLabel"></div><div class="chart-sel" id="chartSelValue"></div></div>
@@ -168,7 +167,7 @@
       <div id="chartsPlan" class="hidden">
         <div class="card plan-intro">
           <h2>Planejamento do salário</h2>
-          <p>Uma sugestão de como dividir o seu salário para viver bem hoje e ficar tranquila(o) no futuro. A conta usa só o salário líquido, sem reembolsos nem devoluções de terceiros.</p>
+          <p>Uma sugestão de como dividir o seu salário entre contas, lazer e investimentos. A conta usa só o salário líquido, sem reembolsos nem devoluções de terceiros.</p>
           <p>Se uma parte do salário já tem destino certo, arraste a barra para escolher quanto dele entra na conta.</p>
           <div class="plan-base">
             <div class="pb-row"><span>Salário considerado</span><b id="planBaseVal">R$ 0,00</b></div>
@@ -212,11 +211,11 @@
               <select id="planCurRate" aria-label="Onde está investido"></select>
               <small class="muted" id="planCurInfo"></small>
             </div>
-            <p class="rate-warn" id="planRateWarn"><i data-icon="circle-alert" class=""></i><span>As taxas do Banco Central são as de hoje. Juros e inflação mudam com o tempo, então a conta mostra o que aconteceria se a taxa atual se mantivesse. Não é garantia de rendimento. Para planos longos, a opção conservadora de 4% é a mais segura.</span></p>
+            <p class="rate-warn" id="planRateWarn"><i data-icon="circle-alert" class=""></i><span>As taxas do Banco Central são as de hoje e mudam com o tempo. Para planos longos, a opção conservadora de 4% é a mais segura.</span></p>
             <div id="planResult" class="plan-result"></div>
           </div>
         </div>
-        <p class="disclaimer"><i data-icon="info" class=""></i><span>Valores apenas sugeridos, como referência. Cada pessoa tem uma realidade diferente (dívidas, filhos, aluguel, saúde) e esses números não servem para todo mundo. Não é recomendação de investimento. As contas usam o rendimento escolhido (o padrão é 4% ao ano acima da inflação, uma estimativa conservadora). As taxas de Poupança, CDI, Selic e inflação vêm do Banco Central. Os valores estão "em dinheiro de hoje" (<span id="planToday"></span>): no futuro os números serão maiores por causa da inflação, mas vão comprar o mesmo que esses valores compram hoje. Tudo é recalculado sozinho toda vez que você abre esta tela.</span></p>
+        <p class="disclaimer"><i data-icon="info" class=""></i><span>Valores de referência, não são recomendação de investimento: cada pessoa tem uma realidade diferente. Os valores estão em dinheiro de hoje (<span id="planToday"></span>), já descontada a inflação, e as taxas vêm do Banco Central.</span></p>
       </div>
     </section>
 
@@ -227,27 +226,27 @@
         <ul class="steps">
           <li><span class="sico"><i data-icon="arrow-down-left" class=""></i></span><div><b>Lance suas entradas</b><small>Salário, extras e devoluções, como Receita.</small></div></li>
           <li><span class="sico"><i data-icon="arrow-up-right" class=""></i></span><div><b>Lance seus gastos</b><small>Toque no + e informe valor, tag e pagamento.</small></div></li>
-          <li><span class="sico"><i data-icon="repeat" class=""></i></span><div><b>Marque fixos e o que já pagou</b><small>Fixos se repetem sozinhos todo mês.</small></div></li>
+          <li><span class="sico"><i data-icon="repeat" class=""></i></span><div><b>Marque fixos e o que já pagou</b><small>Fixos se repetem todo mês.</small></div></li>
           <li><span class="sico"><i data-icon="chart-column" class=""></i></span><div><b>Acompanhe o resumo</b><small>Saldo, gastos por categoria e gráfico do ano.</small></div></li>
         </ul>
         <button class="btn ghost" id="helpMore"><i data-icon="book-open" class=""></i> Saiba mais</button>
         <div class="guide hidden" id="guide">
-          <details class="g-item"><summary><i data-icon="lightbulb" class=""></i><span>Como o app ajuda você</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Quem anota os gastos gasta melhor. O app mostra, num único lugar, quanto entrou, quanto saiu e quanto ainda sobra no mês. Com isso você percebe cedo onde o dinheiro está escapando, não esquece contas, sabe quanto os outros devem para você e consegue planejar os próximos meses com calma.</p></div></details>
-          <details class="g-item"><summary><i data-icon="wallet" class=""></i><span>Primeiros passos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ol><li>Lance o seu <b>salário</b> como <b>Receita</b> e marque <b>"Entrada fixa"</b>: ele passa a aparecer sozinho todo mês.</li><li>Lance as <b>contas fixas</b> (aluguel, escola, internet, água, luz) como <b>Despesa</b> marcada como <b>fixa</b>.</li><li>No dia a dia, toque no <b>+</b> sempre que gastar. Leva poucos segundos.</li></ol></div></details>
-          <details class="g-item"><summary><i data-icon="plus" class=""></i><span>Lançar uma despesa (saída)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Toque no botão <b>+</b>, deixe <b>Despesa</b> selecionado e preencha:</p><ul><li><b>Valor</b>: digite só os números; a vírgula entra sozinha.</li><li><b>Descrição</b>: o que foi (ex.: Remédio, Conta de luz).</li><li><b>Tag</b>: a categoria do gasto. A última opção, <b>"+ Nova tag"</b>, cria uma categoria na hora.</li><li><b>Pagamento</b>: Cartão, Fatura externa (água, luz…), Pix/Débito ou Dinheiro.</li><li><b>Empresa</b> (opcional): onde comprou. Para marcas conhecidas (Netflix, iFood, Uber…) aparece o logotipo.</li><li><b>Data</b>, <b>Parcelas</b>, <b>Já está pago</b> e <b>Despesa fixa</b>, explicados abaixo.</li></ul></div></details>
-          <details class="g-item"><summary><i data-icon="arrow-down-left" class=""></i><span>Lançar uma receita (entrada)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>No mesmo botão <b>+</b>, escolha <b>Receita</b>. Use para salário, renda extra, reembolsos e devoluções. Receitas somam no saldo do mês.</p></div></details>
-          <details class="g-item"><summary><i data-icon="piggy-bank" class=""></i><span>Lançar um investimento</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Dinheiro que sai da conta para ser guardado (Tesouro, CDB, poupança, previdência, reserva de emergência) não é gasto. Lance como <b>Investimento</b>, o terceiro botão no topo do formulário.</p><ul><li>Ele sai do saldo do mês, porque o dinheiro saiu da conta, mas aparece separado em <b>Investido no mês</b>.</li><li>Não entra em Saídas, em Despesas fixas, no gráfico de gastos nem em Contas a pagar.</li><li>Marque <b>Investimento fixo</b> para ele se repetir todo mês sozinho.</li><li>No Planejamento, o valor investido é comparado com a meta de 20% do salário.</li></ul></div></details>
-          <details class="g-item"><summary><i data-icon="repeat" class=""></i><span>Lançamentos fixos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Marque <b>fixa</b> em tudo o que se repete todo mês. O app cria o lançamento sozinho nos meses seguintes, sem data para acabar.</p><ul><li>Ao <b>editar</b> um fixo, você escolhe: <b>só este mês</b>, <b>este e os próximos</b> ou <b>todos</b>. Útil para um aumento de salário ou de aluguel.</li><li>Ao <b>excluir</b>, você escolhe tirar <b>só deste mês</b> ou <b>parar de repetir</b>.</li></ul></div></details>
-          <details class="g-item"><summary><i data-icon="credit-card" class=""></i><span>Compras parceladas</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Digite o <b>valor total</b> da compra e ajuste <b>Parcelas</b> no − e +. O app mostra quanto fica cada parcela e lança uma em cada mês (1/10, 2/10…). Ao editar ou excluir, dá para mudar só uma parcela ou as próximas.</p></div></details>
-          <details class="g-item"><summary><i data-icon="check" class=""></i><span>Pago, a pagar e lembretes</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Cada despesa mostra <b>"A pagar"</b> ou <b>"Pago"</b>; um toque troca. No início, <b>Contas a pagar</b> mostra o total pendente do mês, da maior para a menor.</p><ul><li><b>Lembrete na agenda</b>: coloca as contas pendentes na agenda do celular, com aviso um dia antes e no dia.</li><li><b>Enviar no WhatsApp</b>: monta a lista de contas a pagar para você mandar para quem quiser.</li></ul></div></details>
-          <details class="g-item"><summary><i data-icon="hand-coins" class=""></i><span>Gastos de terceiros</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Se alguém usou o seu cartão, lance a compra como despesa com a tag <b>Terceiros</b> (dá para anotar quem foi). Quando a pessoa devolver, lance uma <b>receita</b> com a tag <b>Devolução de terceiros</b>. A caixinha <b>Recebido de terceiros</b> soma essas devoluções e os reembolsos.</p></div></details>
-          <details class="g-item"><summary><i data-icon="house" class=""></i><span>A tela de Início</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ul><li><b>Cartão verde</b>: o saldo que ainda sobra no mês, com entradas e saídas. Toque em Entradas ou Saídas para ver a lista.</li><li><b>Caixinhas</b>: quanto saiu no cartão, em faturas, em Pix/dinheiro, nas despesas fixas e quanto voltou de terceiros. Toque para ver os lançamentos.</li><li><b>Onde estou gastando</b>: gráfico por categoria; ordene por valor ou em ordem alfabética.</li><li>Use as setas do mês para ver outros meses.</li></ul></div></details>
-          <details class="g-item"><summary><i data-icon="list" class=""></i><span>Lançamentos (fluxo de caixa)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Mostra o mês como um fluxo de caixa: <b>Entradas</b> em cima, <b>Saídas</b> embaixo e o <b>saldo do mês</b> no fim. Ordene por <b>data</b>, <b>valor</b> ou <b>A–Z</b> (toque de novo para inverter), filtre por tipo ou tag e busque pela descrição. Toque em um lançamento para editar.</p></div></details>
-          <details class="g-item"><summary><i data-icon="chart-column" class=""></i><span>Gráficos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Barras com os 12 meses do ano. Escolha <b>Receitas</b>, <b>Despesas</b> ou <b>Saldo restante</b> e toque em um mês para ver o valor. Embaixo aparecem o total do ano e a média por mês.</p><p>Em <b>Planejamento</b> o app sugere como dividir o salário (50% contas fixas, 30% lazer, 20% investimentos), compara com as suas despesas fixas de verdade, mostra a reserva de emergência e quanto você precisaria juntar para viver de renda, com base na sua idade.</p></div></details>
-          <details class="g-item"><summary><i data-icon="sheet" class=""></i><span>Excel e backup</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes</b> (botão redondo no topo): <b>Exportar para Excel</b> gera uma planilha com todos os lançamentos. <b>Salvar backup</b> guarda uma cópia que pode ser restaurada depois, por exemplo ao trocar de celular.</p><p><b>Backup automático</b>: escolha a frequência (diário, semanal ou mensal) e se o app salva sozinho ou só lembra você. O arquivo é gerado quando você abre o app e o prazo já venceu, e vai para a pasta de downloads (no iPhone, basta tocar em Salvar e escolher Arquivos).</p></div></details>
-          <details class="g-item"><summary><i data-icon="lock" class=""></i><span>PIN e palavra de segurança</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes → Segurança</b> você cria um PIN de 4 dígitos e uma palavra de segurança. Se esquecer o PIN, toque em <b>"Esqueci o PIN"</b> e use a palavra para criar outro.</p></div></details>
-          <details class="g-item"><summary><i data-icon="shield" class=""></i><span>Seus dados</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Seus lançamentos ficam guardados só neste aparelho e nunca vão para a internet. O app usa apenas um contador anônimo (GoatCounter) que registra que ele foi aberto e há quanto tempo está em uso neste aparelho, sem nome, sem valores e sem cookies. Por isso, faça um backup de vez em quando. Atenção: no iPhone, o site aberto no Safari e o app instalado na tela de início guardam dados separados; use sempre o app instalado.</p></div></details>
-          <details class="g-item"><summary><i data-icon="smartphone" class=""></i><span>Instalar no celular</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p><b>Android (Chrome)</b>: menu ⋮ → Adicionar à tela inicial. <b>iPhone (Safari)</b>: Compartilhar → Adicionar à Tela de Início. Depois é só abrir pelo ícone, como qualquer aplicativo.</p></div></details>
+          <details class="g-item"><summary><span>Como o app ajuda você</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>O app mostra, num só lugar, quanto entrou, quanto saiu e quanto sobra no mês. Assim você vê para onde o dinheiro está indo e quais contas ainda faltam pagar.</p></div></details>
+          <details class="g-item"><summary><span>Primeiros passos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ol><li>Lance o seu <b>salário</b> como <b>Receita</b> e marque <b>"Entrada fixa"</b>: ele passa a aparecer todo mês.</li><li>Lance as <b>contas fixas</b> (aluguel, escola, internet, água, luz) como <b>Despesa</b> marcada como <b>fixa</b>.</li><li>No dia a dia, toque no <b>+</b> sempre que gastar.</li></ol></div></details>
+          <details class="g-item"><summary><span>Lançar uma despesa (saída)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Toque no botão <b>+</b>, deixe <b>Despesa</b> selecionado e preencha:</p><ul><li><b>Valor</b>: digite só os números; a vírgula entra automaticamente.</li><li><b>Descrição</b>: o que foi (ex.: Remédio, Conta de luz).</li><li><b>Tag</b>: a categoria do gasto. A última opção, <b>"+ Nova tag"</b>, cria uma categoria na hora.</li><li><b>Pagamento</b>: Cartão, Fatura externa (água, luz…), Pix/Débito ou Dinheiro.</li><li><b>Empresa</b> (opcional): onde comprou. Para marcas conhecidas (Netflix, iFood, Uber…) aparece o logotipo.</li><li><b>Data</b>, <b>Parcelas</b>, <b>Já está pago</b> e <b>Despesa fixa</b>, explicados abaixo.</li></ul></div></details>
+          <details class="g-item"><summary><span>Lançar uma receita (entrada)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>No mesmo botão <b>+</b>, escolha <b>Receita</b>. Use para salário, renda extra, reembolsos e devoluções. Receitas somam no saldo do mês.</p></div></details>
+          <details class="g-item"><summary><span>Lançar um investimento</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Dinheiro que sai da conta para ser guardado (Tesouro, CDB, poupança, previdência, reserva de emergência) não é gasto. Lance como <b>Investimento</b>, o terceiro botão no topo do formulário.</p><ul><li>Ele sai do saldo do mês, porque o dinheiro saiu da conta, mas aparece separado em <b>Investido no mês</b>.</li><li>Não entra em Saídas, em Despesas fixas, no gráfico de gastos nem em Contas a pagar.</li><li>Marque <b>Investimento fixo</b> para ele se repetir todo mês.</li><li>No Planejamento, o valor investido é comparado com a meta de 20% do salário.</li></ul></div></details>
+          <details class="g-item"><summary><span>Lançamentos fixos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Marque <b>fixa</b> em tudo o que se repete todo mês. O app cria o lançamento nos meses seguintes, sem data para acabar.</p><ul><li>Ao <b>editar</b> um fixo, você escolhe: <b>só este mês</b>, <b>este e os próximos</b> ou <b>todos</b>. Útil para um aumento de salário ou de aluguel.</li><li>Ao <b>excluir</b>, você escolhe tirar <b>só deste mês</b> ou <b>parar de repetir</b>.</li></ul></div></details>
+          <details class="g-item"><summary><span>Compras parceladas</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Digite o <b>valor total</b> da compra e ajuste <b>Parcelas</b> no − e +. O app mostra quanto fica cada parcela e lança uma em cada mês (1/10, 2/10…). Ao editar ou excluir, dá para mudar só uma parcela ou as próximas.</p></div></details>
+          <details class="g-item"><summary><span>Pago, a pagar e lembretes</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Cada despesa mostra <b>"A pagar"</b> ou <b>"Pago"</b>; um toque troca. No início, <b>Contas a pagar</b> mostra o total pendente do mês, da maior para a menor.</p><ul><li><b>Lembrete na agenda</b>: coloca as contas pendentes na agenda do celular, com aviso um dia antes e no dia.</li><li><b>Enviar no WhatsApp</b>: monta a lista de contas a pagar para você mandar para quem quiser.</li></ul></div></details>
+          <details class="g-item"><summary><span>Gastos de terceiros</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Se alguém usou o seu cartão, lance a compra como despesa com a tag <b>Terceiros</b> (dá para anotar quem foi). Quando a pessoa devolver, lance uma <b>receita</b> com a tag <b>Devolução de terceiros</b>. O quadro <b>Recebido de terceiros</b> soma essas devoluções e os reembolsos.</p></div></details>
+          <details class="g-item"><summary><span>A tela de Início</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><ul><li><b>Saldo restante do mês</b>: o que ainda sobra no mês, com entradas e saídas. Toque em Entradas ou Saídas para ver a lista.</li><li><b>Cartão, Faturas, Pix/Dinheiro, Despesas fixas e Recebido de terceiros</b>: quanto saiu em cada forma de pagamento, nas despesas fixas e quanto voltou de terceiros. Toque para ver os lançamentos.</li><li><b>Onde estou gastando</b>: gráfico por categoria; ordene por valor ou em ordem alfabética.</li><li>Use as setas do mês para ver outros meses.</li></ul></div></details>
+          <details class="g-item"><summary><span>Lançamentos (fluxo de caixa)</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Mostra o mês como um fluxo de caixa: <b>Entradas</b> em cima, <b>Saídas</b> embaixo e o <b>saldo do mês</b> no fim. Ordene por <b>data</b>, <b>valor</b> ou <b>A–Z</b> (toque de novo para inverter), filtre por tipo ou tag e busque pela descrição. Toque em um lançamento para editar.</p></div></details>
+          <details class="g-item"><summary><span>Gráficos</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Barras com os 12 meses do ano. Escolha <b>Entradas</b>, <b>Saídas</b> ou <b>Saldo restante</b> e toque em um mês para ver o valor. Embaixo aparecem o total do ano e a média por mês.</p><p>Em <b>Planejamento</b> o app sugere como dividir o salário (50% contas fixas, 30% lazer, 20% investimentos), compara com as suas despesas fixas de verdade, mostra a reserva de emergência e quanto você precisaria juntar para viver de renda, com base na sua idade.</p></div></details>
+          <details class="g-item"><summary><span>Excel e backup</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes</b> (botão redondo no topo): <b>Exportar para Excel</b> gera uma planilha com todos os lançamentos. <b>Salvar backup</b> guarda uma cópia que pode ser restaurada depois, por exemplo ao trocar de celular.</p><p><b>Backup automático</b>: escolha a frequência (diário, semanal ou mensal) e se o app salva o arquivo ou só lembra você. O arquivo é gerado quando você abre o app e o prazo já venceu, e vai para a pasta de downloads (no iPhone, basta tocar em Salvar e escolher Arquivos).</p></div></details>
+          <details class="g-item"><summary><span>PIN e palavra de segurança</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Em <b>Ajustes → Segurança</b> você cria um PIN de 4 dígitos e uma palavra de segurança. Se esquecer o PIN, toque em <b>"Esqueci o PIN"</b> e use a palavra para criar outro.</p></div></details>
+          <details class="g-item"><summary><span>Seus dados</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p>Seus lançamentos nunca saem deste aparelho. O app usa apenas um contador anônimo (GoatCounter) que registra que ele foi aberto e há quanto tempo está em uso neste aparelho, sem nome, sem valores e sem cookies. Por isso, faça um backup de vez em quando. Atenção: no iPhone, o site aberto no Safari e o app instalado na tela de início guardam dados separados; use sempre o app instalado.</p></div></details>
+          <details class="g-item"><summary><span>Instalar no celular</span><i data-icon="chevron-down" class="chev"></i></summary><div class="g-body"><p><b>Android (Chrome)</b>: menu ⋮ → Adicionar à tela inicial. <b>iPhone (Safari)</b>: Compartilhar → Adicionar à Tela de Início. Depois é só abrir pelo ícone, como qualquer aplicativo.</p></div></details>
         </div>
       </div>
     </section>
@@ -259,7 +258,7 @@
         <h2>Seu nome</h2>
         <p class="hint">Aparece na saudação do início.</p>
         <div class="add-tag two">
-          <input id="userName" placeholder="Como quer ser chamada?" maxlength="30" autocomplete="given-name">
+          <input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
           <button class="btn small" id="saveName">Salvar</button>
         </div>
       </div>
@@ -282,7 +281,7 @@
 
       <div class="card">
         <h2>Lançamentos fixos</h2>
-        <p class="hint">Receitas e despesas marcadas como fixas (salário, aluguel, escola, internet…) entram sozinhas em todos os meses seguintes. Para parar, abra o lançamento e toque em Excluir → "Este e os próximos".</p>
+        <p class="hint">Receitas e despesas marcadas como fixas (salário, aluguel, escola, internet…) entram em todos os meses seguintes. Para parar, abra o lançamento e toque em Excluir → "Este e os próximos".</p>
       </div>
 
       <div class="card">
@@ -293,7 +292,7 @@
         <label class="btn ghost file"><i data-icon="upload" class=""></i> Restaurar backup<input type="file" id="restore" accept="application/json,.json"></label>
         <h3 class="bk-h">Backup automático</h3>
         <div class="bk-row"><label for="bkFreq">Frequência</label><select id="bkFreq"><option value="nunca">Desligado</option><option value="diario">Diário</option><option value="semanal">Semanal</option><option value="mensal">Mensal</option></select></div>
-        <div class="bk-row"><label for="bkMode">Como</label><select id="bkMode"><option value="auto">Salvar sozinho</option><option value="lembrar">Só me lembrar</option></select></div>
+        <div class="bk-row"><label for="bkMode">Como</label><select id="bkMode"><option value="auto">Salvar automaticamente</option><option value="lembrar">Só me lembrar</option></select></div>
         <p class="hint" id="bkInfo"></p>
       </div>
 
@@ -314,7 +313,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V22 · atualizado em 16/12/2026 às 19:06</p>
+      <p class="version">Minhas Finanças · V23 · atualizado em 16/12/2026 às 19:12</p>
     </section>
   </main>
 

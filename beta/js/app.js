@@ -116,7 +116,7 @@
     const due = outs.filter((t) => !isPaid(t)).sort((a, b) => b.amount - a.amount || a.date.localeCompare(b.date));
     $('#dueTotal').textContent = due.length ? money(sum(due)) : '';
     const dueShown = state.expandDue ? due : due.slice(0, 4);
-    $('#dueList').innerHTML = due.length ? dueShown.map(txHtml).join('') : '<li class="empty">Tudo pago neste mês ✓</li>';
+    $('#dueList').innerHTML = due.length ? dueShown.map(txHtml).join('') : '<li class="empty">Tudo pago neste mês</li>';
     $('#dueMore').classList.toggle('hidden', due.length <= 4);
     $('#dueMore').textContent = state.expandDue ? 'Mostrar menos' : `Ver todas (${due.length})`;
     $('#dueActions').classList.toggle('hidden', !due.length);
@@ -222,7 +222,7 @@
     $('#recBtn').classList.toggle('hidden', !hasPin);
     $('#recBtn').textContent = state.settings.recHash ? 'Trocar palavra de segurança' : 'Definir palavra de segurança';
     $('#recInfo').classList.toggle('hidden', !hasPin);
-    $('#recInfo').textContent = state.settings.recHash ? 'Palavra de segurança cadastrada ✓ Se esquecer o PIN, toque em "Esqueci o PIN" na tela de bloqueio.' : 'Sem palavra de segurança: se esquecer o PIN, não será possível recuperá-lo.';
+    $('#recInfo').textContent = state.settings.recHash ? 'Palavra de segurança cadastrada. Se esquecer o PIN, toque em "Esqueci o PIN" na tela de bloqueio.' : 'Sem palavra de segurança: se esquecer o PIN, não será possível recuperá-lo.';
   }
 
   /* ---------------- Navegação ---------------- */
@@ -370,7 +370,7 @@
     const t = makeTag(name, state.form.type);
     await Store.saveTags(state.tags);
     state.form.tag = t.id; $('#newTagBox').classList.add('hidden'); syncForm(); renderSettings(); renderList();
-    toast('Tag "' + t.name + '" criada ✓');
+    toast('Tag "' + t.name + '" criada');
   };
   $('#fNewTag').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#fNewTagOk').click(); } });
   $('#fPay').onchange = (e) => { state.form.payment = e.target.value; syncForm(); };
@@ -406,7 +406,7 @@
       }));
       await Store.saveMany(list);
       closeForm(true); state.month = f.date.slice(0, 7); await reload();
-      toast(n + ' parcelas lançadas ✓');
+      toast(n + ' parcelas lançadas');
       return;
     }
     if (isNew) { f.id = Store.uid(); f.createdAt = new Date().toISOString(); }
@@ -447,7 +447,7 @@
     closeForm(true);
     state.month = f.date.slice(0, 7);
     await reload();
-    toast(isNew ? 'Lançamento salvo ✓' : 'Lançamento atualizado ✓'); buzz();
+    toast(isNew ? 'Lançamento salvo' : 'Lançamento atualizado'); buzz();
   });
 
   $('#fDelete').onclick = async () => {
@@ -491,7 +491,7 @@
     const pb = e.target.closest('[data-pay]');
     if (pb) {
       const t = state.all.find((x) => x.id === pb.dataset.pay);
-      if (t) { const paid = !isPaid(t); Store.saveTransaction(Object.assign({}, t, { paid, paidAt: paid ? new Date().toISOString() : null })).then(reload); toast(paid ? 'Marcado como pago ✓' : 'Marcado como a pagar'); }
+      if (t) { const paid = !isPaid(t); Store.saveTransaction(Object.assign({}, t, { paid, paidAt: paid ? new Date().toISOString() : null })).then(reload); toast(paid ? 'Marcado como pago' : 'Marcado como a pagar'); }
       return;
     }
     const li = e.target.closest('.tx[data-id]');
@@ -507,7 +507,7 @@
   /* ---------------- Nome ---------------- */
   $('#saveName').onclick = async () => {
     state.settings.name = $('#userName').value.trim().slice(0, 30);
-    await Store.saveSettings(state.settings); renderHello(); toast('Nome salvo ✓'); buzz();
+    await Store.saveSettings(state.settings); renderHello(); toast('Nome salvo'); buzz();
   };
 
   /* ---------------- Atalhos e expandir ---------------- */
@@ -561,7 +561,7 @@
   $('#addTag').onclick = async () => {
     const name = $('#newTagName').value.trim(); if (!name) { toast('Digite o nome da tag'); return; }
     makeTag(name, $('#newTagType').value);
-    await Store.saveTags(state.tags); $('#newTagName').value = ''; render(); toast('Tag criada ✓');
+    await Store.saveTags(state.tags); $('#newTagName').value = ''; render(); toast('Tag criada');
   };
 
   /* ---------------- Fixas ---------------- */
@@ -662,7 +662,7 @@
     const data = await Store.exportAll(); delete data.settings;
     download('backup-meus-gastos-' + todayStr() + '.json', JSON.stringify(data, null, 1), 'application/json');
     state.settings.backupLast = todayStr(); await Store.saveSettings(state.settings); renderBackup();
-    if (!silent) toast('Backup salvo ✓');
+    if (!silent) toast('Backup salvo');
   }
   const fmtD = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
   function bkDue() {
@@ -676,7 +676,7 @@
     const f = state.settings.backupFreq || 'nunca', m = state.settings.backupMode || 'auto';
     $('#bkFreq').value = f; $('#bkMode').value = m; $('#bkMode').closest('.bk-row').classList.toggle('hidden', f === 'nunca');
     const last = state.settings.backupLast ? `Último backup: ${fmtD(state.settings.backupLast)}.` : 'Nenhum backup feito ainda.';
-    $('#bkInfo').textContent = f === 'nunca' ? last : `${last} ${m === 'auto' ? 'O app salva sozinho' : 'O app lembra você'} ${f === 'diario' ? 'todo dia' : f === 'semanal' ? 'toda semana' : 'todo mês'}, quando for aberto.`;
+    $('#bkInfo').textContent = f === 'nunca' ? last : `${last} ${m === 'auto' ? 'O app salva automaticamente' : 'O app lembra você'} ${f === 'diario' ? 'todo dia' : f === 'semanal' ? 'toda semana' : 'todo mês'}, quando for aberto.`;
   }
   $('#bkFreq').onchange = async (e) => { state.settings.backupFreq = e.target.value; state.settings.backupAsked = true; await Store.saveSettings(state.settings); renderBackup(); };
   $('#bkMode').onchange = async (e) => { state.settings.backupMode = e.target.value; await Store.saveSettings(state.settings); renderBackup(); };
@@ -691,7 +691,7 @@
         <div class="bk-q">Com que frequência?</div>
         <div class="seg seg3 bk-seg" data-k="f"><button type="button" data-v="diario">Diário</button><button type="button" data-v="semanal" class="active">Semanal</button><button type="button" data-v="mensal">Mensal</button></div>
         <div class="bk-q">Como você prefere?</div>
-        <div class="seg bk-seg" data-k="m"><button type="button" data-v="auto" class="active">Salvar sozinho</button><button type="button" data-v="lembrar">Só me lembrar</button></div>
+        <div class="seg bk-seg" data-k="m"><button type="button" data-v="auto" class="active">Automático</button><button type="button" data-v="lembrar">Só me lembrar</button></div>
         <div class="hint bk-note">${isIOS ? 'No iPhone, o app prepara o arquivo e você só toca em Salvar.' : 'O arquivo vai para a pasta de downloads.'} Você pode mudar isso depois em Ajustes.</div>
         <button type="button" class="btn" data-ok>Salvar escolha</button>
         <button type="button" class="btn ghost" data-no>Agora não</button></div>`;
@@ -711,13 +711,13 @@
       await Store.saveSettings(state.settings); renderBackup();
       if (r) {
         if (state.all.length) await doBackup(false); // primeiro backup já com o toque da pessoa
-        else toast('Backup ' + BK_NAME[r.f] + ' ativado ✓');
+        else toast('Backup ' + BK_NAME[r.f] + ' ativado');
       }
       return;
     }
     if (!bkDue()) return;
     const f = state.settings.backupFreq;
-    if (state.settings.backupMode === 'auto' && !isIOS) { await doBackup(true); toast('Backup ' + BK_NAME[f] + ' salvo nos downloads ✓'); return; }
+    if (state.settings.backupMode === 'auto' && !isIOS) { await doBackup(true); toast('Backup ' + BK_NAME[f] + ' salvo nos downloads'); return; }
     const msg = state.settings.backupMode === 'auto'
       ? `Seu backup ${BK_NAME[f]} está pronto. Toque em Salvar e escolha onde guardar (por exemplo, Arquivos).`
       : `Está na hora do seu backup ${BK_NAME[f]}. Último: ${state.settings.backupLast ? fmtD(state.settings.backupLast) : 'nenhum'}.`;
@@ -732,7 +732,7 @@
     try {
       const data = JSON.parse(await file.text());
       if (!confirm(`Restaurar ${data.transactions.length} lançamento(s)? Os dados atuais serão substituídos.`)) return;
-      await Store.importAll(data); await reload(); toast('Backup restaurado ✓');
+      await Store.importAll(data); await reload(); toast('Backup restaurado');
     } catch (err) { toast('Arquivo de backup inválido'); }
     e.target.value = '';
   };
@@ -802,7 +802,7 @@
       const salt = Store.uid();
       state.settings.pinSalt = salt; state.settings.pinHash = await hash(pinBuf, salt);
       await Store.saveSettings(state.settings); sessionStorage.setItem('mgb.unlocked', '1');
-      $('#lock').classList.add('hidden'); renderSettings(); toast('PIN definido ✓'); maybeWelcome();
+      $('#lock').classList.add('hidden'); renderSettings(); toast('PIN definido'); maybeWelcome();
       if (!state.settings.recHash) await setRecovery(true);
     }
   };
@@ -836,7 +836,7 @@
   async function setRecovery(afterPin) {
     const v = await askForm(
       afterPin ? 'Agora crie uma palavra de segurança' : 'Palavra de segurança',
-      'Se você esquecer o PIN, é com ela que você cria um novo. Escolha algo que só você sabe e não esquece, por exemplo: o nome do seu primeiro animal de estimação, a rua onde cresceu ou o nome de solteira da sua mãe. Maiúsculas e acentos não fazem diferença.',
+      'Se você esquecer o PIN, é com ela que você cria um novo. Escolha algo que só você sabe e não esquece, como o nome do seu primeiro animal de estimação. Maiúsculas e acentos não fazem diferença.',
       [
         { name: 'w', placeholder: 'Palavra de segurança', check: (x) => normWord(x).length < 3 ? 'Use pelo menos 3 letras.' : '' },
         { name: 'w2', placeholder: 'Repita a palavra', check: (x, all) => normWord(x) !== normWord(all.w) ? 'As palavras não conferem.' : '' },
@@ -847,7 +847,7 @@
     const salt = Store.uid();
     state.settings.recSalt = salt; state.settings.recHash = await hash(normWord(v.w), salt);
     state.settings.recHint = v.hint.trim().slice(0, 60);
-    await Store.saveSettings(state.settings); renderSettings(); toast('Palavra de segurança salva ✓'); buzz();
+    await Store.saveSettings(state.settings); renderSettings(); toast('Palavra de segurança salva'); buzz();
     return true;
   }
   let recFails = 0, recBlockUntil = 0;
@@ -898,7 +898,7 @@
     const first = !state.settings.onboarded;
     const name = (state.settings.name || '').trim();
     $('#wTitle').textContent = (!first && name) ? `Olá, ${name}` : 'Olá!';
-    $('#wSub').textContent = (!first && !name) ? 'Que bom ter você de volta' : 'Seja bem-vindo(a)';
+    $('#wSub').textContent = (!first && !name) ? 'Que bom ter você de volta' : 'Boas-vindas';
     $('#wNameBox').classList.toggle('hidden', !first);
     if (first) $('#wName').value = name;
     $('#welcome').classList.remove('hidden');

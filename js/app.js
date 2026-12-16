@@ -254,10 +254,22 @@
   function parseAmount(str) { const digits = String(str).replace(/\D/g, ''); return digits ? parseInt(digits, 10) : 0; }
   function fmtAmount(cents) { return (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+  // V27: o campo do valor cresce com o número, então "R$ 0,00" fica centralizado, sem sobra de espaço
+  let amountCtx = null;
+  function sizeAmount() {
+    const el = $('#fAmount');
+    amountCtx = amountCtx || document.createElement('canvas').getContext('2d');
+    const cs = getComputedStyle(el);
+    amountCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const w = amountCtx.measureText(el.value || el.placeholder || '0,00').width;
+    el.style.width = Math.min(Math.ceil(w) + 6, 260) + 'px';
+  }
   $('#fAmount').addEventListener('input', (e) => {
     const c = parseAmount(e.target.value);
     e.target.value = c ? fmtAmount(c) : '';
+    sizeAmount();
   });
+  if (document.fonts) document.fonts.ready.then(sizeAmount);
 
   function openForm(tx) {
     const defDate = state.month === monthKey(new Date()) ? todayStr() : state.month + '-01';
@@ -266,6 +278,7 @@
     state.form = tx ? Object.assign({}, tx) : (draft ? Object.assign({}, draft.form) : { id: null, type: 'despesa', amount: 0, description: '', tag: '', payment: 'cartao', company: '', third: '', date: defDate, fixed: false });
     const f = state.form;
     $('#fAmount').value = f.amount ? fmtAmount(f.amount) : '';
+    sizeAmount();
     $('#fDesc').value = f.description || '';
     $('#fCompany').value = f.company || '';
     $('#fThird').value = f.third || '';
@@ -401,6 +414,7 @@
     if (v.date) f.date = v.date;
     if (v.fixed) f.fixed = true;
     $('#fAmount').value = f.amount ? fmtAmount(f.amount) : '';
+    sizeAmount();
     $('#fDesc').value = f.description || '';
     $('#fDate').value = f.date;
     $('#fFixed').checked = !!f.fixed;

@@ -273,7 +273,7 @@
     $('#fFixed').checked = !!f.fixed;
     $('#fPaid').checked = tx ? isPaid(tx) : (draft ? draft.paid : false);
     state.paidTouched = !!tx || !!draft;
-    $('#newTagBox').classList.add('hidden');
+    $('#newTagBox').classList.add('hidden'); $('#fVoiceText').classList.add('hidden');
     $('#fDelete').classList.toggle('hidden', !f.id);
     $('#sheetTitle').textContent = f.id ? 'Editar lançamento' : 'Novo lançamento';
     $('#fInst').value = draft ? draft.inst : 1;
@@ -293,6 +293,7 @@
       readForm();
       state.draft = (state.form.amount || state.form.description) ? { at: Date.now(), form: Object.assign({}, state.form), paid: $('#fPaid').checked, inst: $('#fInst').value } : null;
     } else if (saved === true) state.draft = null;
+    if (rec) rec.abort();
     $('#sheetBg').classList.add('hidden'); $('#sheet').classList.add('hidden'); state.form = null;
   }
 
@@ -377,6 +378,68 @@
   $('#fPaid').onchange = () => { state.paidTouched = true; };
   $('#fFixed').addEventListener('change', () => { if (state.form) syncForm(); });
   $('#fab').onclick = () => openForm(null);
+
+  /* ---------------- Comando de voz ---------------- */
+  // Usa o reconhecimento de voz do navegador (Chrome/Android e Safari). Onde não existe, o botão some
+  // e a pessoa pode usar o microfone do teclado do celular.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  function voiceIdle() {
+    $('#fVoice').classList.remove('on'); $('#fVoiceLabel').textContent = 'Preencher por voz'; rec = null;
+  }
+  function applyVoice(text) {
+    const v = window.parseVoice(text, state.tags, new Date());
+    readForm();
+    const f = state.form;
+    f.type = v.type;
+    if (v.amount) f.amount = v.amount;
+    const tagsOfType = state.tags.filter((t) => t.type === f.type);
+    if (v.tag) f.tag = v.tag;
+    else if (!f.id || !tagsOfType.some((t) => t.id === f.tag)) f.tag = (tagsOfType.find((t) => t.id === 'outros') || tagsOfType[0] || {}).id || '';
+    if (v.payment) f.payment = v.payment;
+    if (v.description) f.description = v.description;
+    if (v.date) f.date = v.date;
+    if (v.fixed) f.fixed = true;
+    $('#fAmount').value = f.amount ? fmtAmount(f.amount) : '';
+    $('#fDesc').value = f.description || '';
+    $('#fDate').value = f.date;
+    $('#fFixed').checked = !!f.fixed;
+    if (v.paid) { $('#fPaid').checked = true; state.paidTouched = true; }
+    if (v.inst && f.type === 'despesa' && !f.id) $('#fInst').value = v.inst;
+    syncForm();
+    const t = $('#fVoiceText'); t.textContent = '“' + text + '”'; t.classList.remove('hidden');
+    toast(v.amount ? 'Confira os dados e toque em Salvar' : 'Não entendi o valor. Digite ou fale de novo');
+  }
+  if (SR) {
+    $('#fVoice').classList.remove('hidden');
+    $('#fVoice').onclick = () => {
+      if (rec) { rec.stop(); return; }
+      try {
+        rec = new SR();
+        rec.lang = 'pt-BR'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+        let finalText = '';
+        rec.onresult = (e) => {
+          let txt = '';
+          for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+          const t = $('#fVoiceText'); t.textContent = txt; t.classList.remove('hidden');
+          if (e.results[e.results.length - 1].isFinal) finalText = txt;
+        };
+        rec.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            toast('Sem acesso ao microfone. Use o microfone do teclado');
+            if (e.error === 'service-not-allowed') $('#fVoice').classList.add('hidden');
+          } else if (e.error === 'no-speech') toast('Não ouvi nada. Toque e fale de novo');
+          else if (e.error === 'network') toast('O comando de voz precisa de internet');
+          else if (e.error !== 'aborted') toast('Não deu para ouvir. Tente de novo');
+        };
+        rec.onend = () => { const txt = finalText.trim(); voiceIdle(); if (txt && state.form) applyVoice(txt); };
+        rec.start();
+        buzz();
+        $('#fVoice').classList.add('on'); $('#fVoiceLabel').textContent = 'Ouvindo… toque para parar';
+        const t = $('#fVoiceText'); t.textContent = 'Fale, por exemplo: “gastei 45 reais no mercado ontem no Pix”'; t.classList.remove('hidden');
+      } catch (err) { voiceIdle(); toast('Comando de voz indisponível aqui. Use o microfone do teclado'); }
+    };
+  }
   // tocar fora do formulário não fecha mais (no iPhone, o toque ao escolher uma opção da lista vazava e fechava o formulário)
   $('#fClose').onclick = () => closeForm();
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.form) closeForm(); });

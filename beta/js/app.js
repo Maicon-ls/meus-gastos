@@ -928,7 +928,7 @@
   });
   /* ---------------- Contador anônimo de uso ---------------- */
   (function usage() {
-    return; // Beta: sem contador de uso
+    if (!/github\.io$/.test(location.hostname)) return; // só no site publicado
     const today = todayStr();
     let first = localStorage.getItem('mgb.first'); if (!first) { first = today; localStorage.setItem('mgb.first', first); }
     const days = Math.round((new Date(today + 'T12:00') - new Date(first + 'T12:00')) / 86400000);
@@ -937,8 +937,8 @@
     const send = (tries) => {
       const gc = window.goatcounter;
       if (!gc || !gc.count) { if (tries < 20) setTimeout(() => send(tries + 1), 500); return; }
-      gc.count({ path: 'abertura', title: 'App aberto' });
-      if (daily) { gc.count({ path: 'uso-diario/' + faixa, title: 'Aparelho ativo hoje: ' + faixa.replace(/-/g, ' '), event: true }); localStorage.setItem('mgb.lastCount', today); }
+      gc.count({ path: 'beta/abertura', title: 'Beta: app aberto' });
+      if (daily) { gc.count({ path: 'beta/uso-diario/' + faixa, title: 'Beta: aparelho ativo hoje: ' + faixa.replace(/-/g, ' '), event: true }); localStorage.setItem('mgb.lastCount', today); }
     };
     send(0);
   })();

@@ -567,3 +567,17 @@ small.muted, p.muted { color: var(--muted); font-size: 13px; line-height: 1.5; d
 .bk-seg { margin: 0; background: #E6EBE8; }
 .bk-seg button.active { background: #fff !important; color: var(--primary) !important; box-shadow: 0 1px 3px rgba(5,31,32,.08); }
 .bk-note { margin: 12px 0 10px; font-size: 12px; }
+
+/* Campos de preenchimento maiores e mais visíveis */
+.sheet > input, .row-fields input, .newtag input, .modal-box input, #wNameBox input,
+.filters input, .filters select, .add-tag input, .add-tag select, .ages input, .rate-box select, .rate-box input, .bk-row select {
+  min-height: 52px; font-size: 16px; background: #fff; border: 1.5px solid #C3D3C8; border-radius: 12px; color: var(--text); }
+.sheet > input, .row-fields input, .newtag input, .modal-box input, #wNameBox input, .filters input, .add-tag input { padding: 14px 16px; }
+.pick-in { min-height: 52px; background: #fff; border: 1.5px solid #C3D3C8; }
+.pick-in select { padding: 14px 0; }
+input::placeholder { color: #6E7D75; opacity: 1; }
+.sheet > input:focus, .row-fields input:focus, .newtag input:focus, .modal-box input:focus, #wNameBox input:focus,
+.filters input:focus, .filters select:focus, .add-tag input:focus, .add-tag select:focus, .ages input:focus, .rate-box select:focus, .rate-box input:focus, .bk-row select:focus,
+.pick-in:focus-within { outline: none; border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(35,83,71,.15); }
+.amount input { min-height: 56px; border-bottom: 2px solid #C3D3C8 !important; border-radius: 0; }
+.amount input:focus { border-bottom-color: var(--primary-2) !important; }

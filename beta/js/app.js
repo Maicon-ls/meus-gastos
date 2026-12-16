@@ -211,7 +211,7 @@
     ['despesa', 'receita', 'investimento'].forEach((type) => {
       const el = type === 'despesa' ? $('#tagsDespesa') : type === 'receita' ? $('#tagsReceita') : $('#tagsInvest');
       el.innerHTML = state.tags.filter((t) => t.type === type).map((t) =>
-        `<li data-id="${esc(t.id)}"><input type="color" value="${t.color}" aria-label="Cor"><button class="nm">${esc(t.name)}</button><button class="rm" aria-label="Remover">×</button></li>`).join('');
+        `<li data-id="${esc(t.id)}"><input type="color" value="${t.color}" aria-label="Cor"><button class="nm">${esc(t.name)}</button><button class="rm" aria-label="Excluir">×</button></li>`).join('');
     });
     if (document.activeElement !== $('#userName')) $('#userName').value = state.settings.name || '';
     renderBackup();
@@ -546,7 +546,7 @@
     } else if (e.target.classList.contains('rm')) {
       const used = state.tx.filter((x) => x.tag === t.id).length;
       if (state.tags.filter((x) => x.type === t.type).length <= 1) { toast('Mantenha ao menos uma tag'); return; }
-      if (!confirm(used ? `A tag "${t.name}" está em ${used} lançamento(s). Remover mesmo assim? Eles ficarão como "${t.name}" no histórico.` : `Remover a tag "${t.name}"?`)) return;
+      if (!confirm(used ? `A tag "${t.name}" está em ${used} lançamento(s). Excluir mesmo assim? Eles ficarão como "${t.name}" no histórico.` : `Excluir a tag "${t.name}"?`)) return;
       state.tags = state.tags.filter((x) => x.id !== t.id);
       // mantém o nome/cor no histórico guardando a tag como "arquivada"
       if (used) state.tags.push(Object.assign({}, t, { archived: true, type: t.type + '-arquivada' }));
@@ -687,7 +687,7 @@
       el.innerHTML = `<div class="modal-box bk-box">
         <div class="bk-ico">${icon('shield')}</div>
         <p class="bk-t">Backup automático</p>
-        <div class="hint">Seus lançamentos ficam só neste aparelho. Um backup guarda uma cópia, para você não perder nada se trocar de celular ou apagar o app.</div>
+        <div class="hint">Seus lançamentos ficam só neste celular. Um backup guarda uma cópia, para você não perder nada se trocar de celular ou apagar o app.</div>
         <div class="bk-q">Com que frequência?</div>
         <div class="seg seg3 bk-seg" data-k="f"><button type="button" data-v="diario">Diário</button><button type="button" data-v="semanal" class="active">Semanal</button><button type="button" data-v="mensal">Mensal</button></div>
         <div class="bk-q">Como você prefere?</div>
@@ -741,9 +741,9 @@
     const all = await Store.listTransactions();
     const list = kind === 'tudo' ? all : all.filter((t) => t.type === kind);
     const what = kind === 'despesa' ? 'despesas' : kind === 'receita' ? 'receitas' : 'lançamentos (despesas, receitas e investimentos)';
-    if (!list.length) { toast('Não há ' + (kind === 'tudo' ? 'lançamentos' : what) + ' para apagar'); return; }
-    const ok = await ask(`Tem certeza? Isso vai apagar ${list.length} ${list.length === 1 ? 'lançamento' : what} de todos os meses. Não dá para desfazer.`, [
-      { v: 'yes', label: 'Sim, apagar', danger: true },
+    if (!list.length) { toast('Não há ' + (kind === 'tudo' ? 'lançamentos' : what) + ' para limpar'); return; }
+    const ok = await ask(`Tem certeza? Isso vai excluir ${list.length} ${list.length === 1 ? 'lançamento' : what} de todos os meses. Não dá para desfazer.`, [
+      { v: 'yes', label: 'Sim, limpar', danger: true },
     ]);
     if (ok !== 'yes') return;
     for (const t of list) await Store.deleteTransaction(t.id);
@@ -853,15 +853,15 @@
   let recFails = 0, recBlockUntil = 0;
   $('#forgotPin').onclick = async () => {
     if (!state.settings.recHash) {
-      const c = await ask('Não há palavra de segurança cadastrada, então não dá para recuperar o PIN. A única saída é apagar o PIN junto com todos os lançamentos deste aparelho. Se você tiver um backup, pode restaurá-lo depois.', [
-        { v: 'wipe', label: 'Apagar PIN e lançamentos', danger: true },
+      const c = await ask('Não há palavra de segurança cadastrada, então não dá para recuperar o PIN. A única saída é excluir o PIN junto com todos os lançamentos deste celular. Se você tiver um backup, pode restaurá-lo depois.', [
+        { v: 'wipe', label: 'Excluir PIN e lançamentos', danger: true },
       ]);
       if (c !== 'wipe') return;
-      const c2 = await ask('Tem certeza? Todos os lançamentos deste aparelho serão apagados. Não dá para desfazer.', [{ v: 'yes', label: 'Sim, apagar tudo', danger: true }]);
+      const c2 = await ask('Tem certeza? Todos os lançamentos deste celular serão excluídos. Não dá para desfazer.', [{ v: 'yes', label: 'Sim, excluir tudo', danger: true }]);
       if (c2 !== 'yes') return;
       for (const t of await Store.listTransactions()) await Store.deleteTransaction(t.id);
       ['pinHash', 'pinSalt', 'recHash', 'recSalt', 'recHint'].forEach((k) => delete state.settings[k]);
-      await Store.saveSettings(state.settings); $('#lock').classList.add('hidden'); await reload(); toast('PIN e lançamentos apagados');
+      await Store.saveSettings(state.settings); $('#lock').classList.add('hidden'); await reload(); toast('PIN e lançamentos excluídos');
       return;
     }
     if (Date.now() < recBlockUntil) { toast(`Muitas tentativas. Aguarde ${Math.ceil((recBlockUntil - Date.now()) / 1000)} s`); return; }
@@ -881,8 +881,8 @@
   $('#recBtn').onclick = () => setRecovery(false);
   $('#pinBtn').onclick = () => showLock('set');
   $('#pinRemove').onclick = async () => {
-    if (!confirm('Remover o PIN? O app abrirá sem pedir senha.')) return;
-    ['pinHash', 'pinSalt', 'recHash', 'recSalt', 'recHint'].forEach((k) => delete state.settings[k]); await Store.saveSettings(state.settings); renderSettings(); toast('PIN removido');
+    if (!confirm('Desativar o PIN? O app vai abrir sem pedir senha.')) return;
+    ['pinHash', 'pinSalt', 'recHash', 'recSalt', 'recHint'].forEach((k) => delete state.settings[k]); await Store.saveSettings(state.settings); renderSettings(); toast('PIN desativado');
   };
   $('#lockNow').onclick = () => { sessionStorage.removeItem('mgb.unlocked'); showLock('unlock'); };
   // bloqueia de novo depois de 5 min em segundo plano

@@ -604,3 +604,32 @@ input::placeholder { color: #6E7D75; opacity: 1; }
 .tx-list .tx { margin-bottom: 10px; }
 #dueList .tx, #recentList .tx { margin-bottom: 0; }
 #filterType { gap: 10px; }
+
+/* Aviso de contas vencidas */
+.due-ico { background: #FBE4E8; color: var(--out); }
+.due-list { list-style: none; margin: 6px 0 8px; padding: 0; max-height: 46vh; overflow: auto; }
+.due-it { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); transition: opacity .25s; }
+.due-it:first-child { border-top: 0; }
+.due-it .ico { width: 40px; height: 40px; border-radius: 12px; flex: none; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px; }
+.due-it .ico.soft .i, .due-it .ico svg { width: 20px; height: 20px; }
+.due-info { flex: 1; min-width: 0; }
+.due-n { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.due-d { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+.due-d.today { color: #B7791F; }
+.due-d.late { color: var(--out); }
+.due-r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.due-v { font-weight: 800; font-size: 15px; }
+.due-pay { border: 1.5px solid var(--primary-2); background: #fff; color: var(--primary-2); font: inherit; font-size: 12.5px; font-weight: 700; border-radius: 10px; padding: 6px 10px; display: inline-flex; align-items: center; gap: 4px; }
+.due-pay svg { width: 14px; height: 14px; }
+.due-it.done .due-pay { background: var(--primary-soft); border-color: var(--primary-soft); }
+.due-it.done .due-n, .due-it.done .due-v { opacity: .5; text-decoration: line-through; }
+
+.later-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 4px; }
+.later-opts button { border: 1.5px solid var(--line); background: #fff; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; border-radius: 12px; padding: 12px 8px; }
+.later-opts button.active { border-color: var(--primary-2); background: var(--primary-soft); color: var(--primary); }
+.later-own { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1.5px solid var(--line); border-radius: 12px; padding: 6px 6px 6px 14px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.modal-box .later-own input { width: auto; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 700; color: var(--text); }
+.later-info { font-size: 12.5px; }
+.top-r { display: flex; align-items: center; gap: 8px; }
+.snooze-pill { display: inline-flex; align-items: center; gap: 4px; border: 0; background: rgba(22,56,50,.06); color: var(--primary); font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.snooze-pill .i, .snooze-pill svg { width: 13px; height: 13px; opacity: .8; }

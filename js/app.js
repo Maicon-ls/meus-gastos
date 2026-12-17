@@ -1017,6 +1017,98 @@
       document.body.appendChild(el);
     });
   }
+  /* ---------------- Aviso de contas vencidas ---------------- */
+  function overdueItems() {
+    const today = todayStr();
+    const from = addMonths(today, -2); // olha até 2 meses para trás
+    return state.tx.filter((t) => t.type === 'despesa' && !isPaid(t) && t.date <= today && t.date >= from)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+  function dueLabel(t) {
+    const days = Math.round((new Date(todayStr() + 'T12:00') - new Date(t.date + 'T12:00')) / 86400000);
+    if (days === 0) return { txt: 'Vence hoje', cls: 'today' };
+    return { txt: days === 1 ? 'Venceu ontem' : `Venceu há ${days} dias`, cls: 'late' };
+  }
+  let dueTimer = null;
+  function renderSnooze() {
+    const s = state.settings.dueSnooze ? new Date(state.settings.dueSnooze) : null, pill = $('#snoozePill');
+    if (!s || s <= new Date()) { pill.classList.add('hidden'); return; }
+    const pad = (n) => String(n).padStart(2, '0'), hm = `${pad(s.getHours())}:${pad(s.getMinutes())}`;
+    $('#snoozeTxt').textContent = s.toDateString() === new Date().toDateString() ? `Lembrete às ${hm}` : `Lembrete amanhã às ${hm}`;
+    pill.classList.remove('hidden');
+  }
+  $('#snoozePill').onclick = () => { delete state.settings.dueSnooze; Store.saveSettings(state.settings); clearTimeout(dueTimer); renderSnooze(); dueCheck(true); };
+  function dueCheck(force) {
+    renderSnooze();
+    const snooze = state.settings.dueSnooze ? new Date(state.settings.dueSnooze) : null;
+    if (snooze && snooze > new Date()) { // lembrar mais tarde: espera o horário escolhido
+      clearTimeout(dueTimer);
+      const ms = snooze - new Date();
+      if (ms < 864e5) dueTimer = setTimeout(() => dueCheck(true), ms); // se o app ainda estiver aberto
+      return;
+    }
+    if (snooze) { delete state.settings.dueSnooze; Store.saveSettings(state.settings); renderSnooze(); force = true; }
+    if (!force && sessionStorage.getItem('mg.dueShown')) return;
+    const items = overdueItems(); if (!items.length) return;
+    sessionStorage.setItem('mg.dueShown', '1');
+    const el = document.createElement('div');
+    el.className = 'modal';
+    const row = (t) => { const d = dueLabel(t); return `<li class="due-it" data-id="${t.id}">${icoHtml(t, tagById(t.tag))}
+      <div class="due-info"><div class="due-n">${esc(itemName(t))}</div><div class="due-d ${d.cls}">${d.txt} · ${fmtD(t.date).slice(0, 5)}</div></div>
+      <div class="due-r"><div class="due-v">${money(t.amount)}</div><button type="button" class="due-pay" data-due="${t.id}">Marcar paga</button></div></li>`; };
+    const total = () => items.filter((t) => !isPaid(t)).reduce((a, t) => a + t.amount, 0);
+    const subTxt = () => { const open = items.filter((t) => !isPaid(t)); const nToday = open.filter((t) => t.date === todayStr()).length, nLate = open.length - nToday;
+      return [nToday ? `${nToday} vence${nToday > 1 ? 'm' : ''} hoje` : '', nLate ? `${nLate} já venc${nLate > 1 ? 'eram' : 'eu'}` : ''].filter(Boolean).join(' e ') + `. Total: <b class="due-tot">${money(total())}</b>`; };
+    el.innerHTML = `<div class="modal-box bk-box due-box">
+      <div class="bk-ico due-ico">${icon('calendar')}</div>
+      <p class="bk-t">Contas a pagar</p>
+      <div class="hint due-sub">${subTxt()}</div>
+      <ul class="due-list">${items.map(row).join('')}</ul>
+      <button type="button" class="btn" data-ok>Ok, entendi</button>
+      <button type="button" class="btn ghost" data-later>Lembrar mais tarde</button></div>`;
+    el.querySelectorAll("[data-due]").forEach((b) => { b.onclick = async () => {
+      const t = items.find((x) => x.id === b.dataset.due); if (!t) return;
+      buzz(); t.paid = true; t.paidAt = new Date().toISOString();
+      await Store.saveTransaction(Object.assign({}, t));
+      b.closest('.due-it').classList.add('done'); b.innerHTML = icon('check') + ' Paga'; b.disabled = true;
+      el.querySelector('.due-sub').innerHTML = items.some((x) => !isPaid(x)) ? subTxt() : 'Tudo pago por enquanto.';
+    }; });
+    const close = () => { el.remove(); reload(); };
+    el.querySelector('[data-ok]').onclick = close;
+    el.querySelector('[data-later]').onclick = () => laterPicker(el.querySelector('.due-box'), close);
+    document.body.appendChild(el);
+  }
+
+  function laterPicker(box, close) {
+    const now = new Date(), pad = (n) => String(n).padStart(2, '0');
+    const at = (h, m, addDay) => { const d = new Date(); if (addDay) d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); return d; };
+    const opts = [{ label: 'Daqui a 1 hora', d: new Date(now.getTime() + 36e5) }];
+    [12, 18, 20].forEach((h) => { if (at(h, 0) - now > 30 * 6e4) opts.push({ label: `Hoje às ${h}:00`, d: at(h, 0) }); });
+    opts.push({ label: 'Amanhã às 9:00', d: at(9, 0, true) });
+    box.innerHTML = `<div class="bk-ico">${icon('calendar')}</div>
+      <p class="bk-t">Lembrar mais tarde</p>
+      <div class="hint">Escolha quando o app deve mostrar estas contas de novo.</div>
+      <div class="later-opts">${opts.map((o, i) => `<button type="button" data-i="${i}" class="${i === 0 ? 'active' : ''}">${o.label}</button>`).join('')}</div>
+      <label class="later-own"><span>Outro horário</span><input type="time" id="laterTime" value="${pad(opts[0].d.getHours())}:${pad(opts[0].d.getMinutes())}"></label>
+      <div class="hint later-info"></div>
+      <button type="button" class="btn" data-save>Lembrar</button>
+      <button type="button" class="btn ghost" data-back>Voltar</button>`;
+    let pick = opts[0].d;
+    const info = () => { const today = pick.toDateString() === new Date().toDateString();
+      box.querySelector('.later-info').textContent = `Você vai ver o aviso ${today ? 'hoje' : 'amanhã'} às ${pad(pick.getHours())}:${pad(pick.getMinutes())}, se o app estiver aberto. Se estiver fechado, ele aparece na próxima vez que você abrir.`; };
+    info();
+    box.querySelectorAll('.later-opts button').forEach((b) => { b.onclick = () => {
+      pick = opts[+b.dataset.i].d; box.querySelector('#laterTime').value = pad(pick.getHours()) + ':' + pad(pick.getMinutes()); box.querySelectorAll('.later-opts button').forEach((x) => x.classList.toggle('active', x === b)); info(); }; });
+    box.querySelector('#laterTime').oninput = (e) => {
+      const [h, m] = e.target.value.split(':').map(Number); if (isNaN(h)) return;
+      pick = at(h, m); if (pick <= new Date()) pick = at(h, m, true);
+      box.querySelectorAll('.later-opts button').forEach((x) => x.classList.remove('active')); info(); };
+    box.querySelector('[data-save]').onclick = async () => {
+      state.settings.dueSnooze = pick.toISOString(); await Store.saveSettings(state.settings);
+      close(); dueCheck();
+    };
+    box.querySelector('[data-back]').onclick = () => { close(); sessionStorage.removeItem('mg.dueShown'); dueCheck(true); };
+  }
   async function backupCheck() {
     if (!state.settings.backupAsked) {
       const r = await backupSetup();
@@ -1228,7 +1320,7 @@
     }
     sessionStorage.setItem('mg.welcomed', '1');
     $('#welcome').classList.add('hidden');
-    setTimeout(backupCheck, 400);
+    setTimeout(async () => { await backupCheck(); dueCheck(); }, 400);
   });
   function maybeWelcome() { if (!sessionStorage.getItem('mg.welcomed')) showWelcome(); }
   $('#helpMore').onclick = () => {
@@ -1240,6 +1332,8 @@
   reload().then(() => {
     if (state.settings.pinHash && !sessionStorage.getItem('mg.unlocked')) showLock('unlock');
     else maybeWelcome();
+    renderSnooze();
+    if (sessionStorage.getItem('mg.welcomed')) dueCheck(); // reabriu na mesma sessão: mantém o lembrete marcado
   });
   /* ---------------- Contador anônimo de uso ---------------- */
   (function usage() {

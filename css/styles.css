@@ -638,3 +638,12 @@ input::placeholder { color: #6E7D75; opacity: 1; }
 .card-pay { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 2px 0 10px; font-size: 13.5px; color: var(--muted); }
 .card-pay b { color: var(--text, #0B2B26); }
 .card-pay.hidden { display: none; }
+
+.card-pay.home { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "ico txt" "btn btn"; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 12px 12px 14px; border-radius: 16px; border: 1.5px solid var(--primary-soft); box-shadow: 0 1px 3px rgba(5,31,32,.04); }
+.card-pay.home.hidden { display: none; }
+.cp-ico { grid-area: ico; width: 36px; height: 36px; border-radius: 12px; background: var(--primary-soft); display: grid; place-items: center; }
+.cp-ico svg { width: 20px; height: 20px; fill: none; stroke: var(--primary-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cp-txt { grid-area: txt; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); min-width: 0; }
+.cp-txt b { font-size: 14px; color: var(--text); }
+.cp-btn { grid-area: btn; justify-content: center; border: 0; background: var(--primary); color: #fff; font: inherit; font-size: 13.5px; font-weight: 700; border-radius: 12px; padding: 11px 12px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cp-btn svg { width: 16px; height: 16px; }

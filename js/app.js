@@ -84,6 +84,9 @@
     $('#usedBar').style.width = pct + '%';
     $('#usedHint').textContent = tIn ? `Você já usou ${Math.round((used / tIn) * 100)}% das entradas do mês` : (used ? 'Nenhuma entrada lançada neste mês' : 'Toque no + para fazer o primeiro lançamento');
     $('#sumCard').textContent = money(sum(outs.filter((t) => t.payment === 'cartao')));
+    const cOpen = cardOpen();
+    $('#cardPayHome').classList.toggle('hidden', !cOpen.length);
+    $('#cardPayHomeTxt').textContent = `${cOpen.length} compra${cOpen.length > 1 ? 's' : ''} · ${money(sum(cOpen))}`;
     $('#sumBills').textContent = money(sum(outs.filter((t) => t.payment === 'fatura')));
     $('#sumOther').textContent = money(sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')));
     $('#sumFixed').textContent = money(sum(outs.filter((t) => t.fixed)));
@@ -172,13 +175,13 @@
     if (!open.length) return;
     $('#cardPayTxt').innerHTML = `${open.length} compra${open.length > 1 ? 's' : ''} no cartão a pagar: <b>${money(sum(open))}</b>`;
   }
-  $('#cardPayBtn').onclick = async () => {
+  $$('[data-cardpay]').forEach((b) => { b.onclick = async () => {
     const open = cardOpen(); if (!open.length) return;
     if (!confirm(`Marcar ${open.length} compra${open.length > 1 ? 's' : ''} do cartão em ${monthLabel(state.month)} como paga${open.length > 1 ? 's' : ''} (${money(sum(open))})?`)) return;
     const now = new Date().toISOString();
     for (const t of open) await Store.saveTransaction(Object.assign({}, t, { paid: true, paidAt: now }));
     buzz(); await reload(); toast('Cartão marcado como pago');
-  };
+  }; });
 
   // Lançamentos em formato de fluxo de caixa: Entradas em cima, Saídas embaixo, saldo no fim
   function sortForList(list) {

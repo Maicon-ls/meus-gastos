@@ -87,6 +87,11 @@
         <button class="stat neutral" data-filter="fixa"><span class="sico"><i data-icon="repeat" class=""></i></span><span class="label">Despesas fixas</span><span class="num" id="sumFixed">R$ 0,00</span></button>
         <button class="stat" data-filter="terceiros"><span class="sico"><i data-icon="hand-coins" class=""></i></span><span class="label">Recebido de terceiros</span><span class="num" id="sumThird">R$ 0,00</span><span class="sub hidden" id="thirdSub"></span></button>
       </div>
+      <div class="card-pay home hidden" id="cardPayHome">
+        <span class="cp-ico"><i data-icon="credit-card" class=""></i></span>
+        <span class="cp-txt"><b>Cartão a pagar</b><span id="cardPayHomeTxt"></span></span>
+        <button type="button" class="cp-btn" data-cardpay><i data-icon="check" class=""></i> Marcar como pago</button>
+      </div>
 
       <div class="card">
         <div class="h2row"><h2>Onde estou gastando</h2>
@@ -141,7 +146,7 @@
         </div>
       </div>
       <div class="list-total" id="listTotal"></div>
-      <div class="card-pay hidden" id="cardPay"><span id="cardPayTxt"></span><button type="button" class="due-pay" id="cardPayBtn"><i data-icon="check" class=""></i> Marcar cartão como pago</button></div>
+      <div class="card-pay hidden" id="cardPay"><span id="cardPayTxt"></span><button type="button" class="due-pay" id="cardPayBtn" data-cardpay><i data-icon="check" class=""></i> Marcar cartão como pago</button></div>
       <ul class="tx-list" id="fullList"></ul>
     </section>
 
@@ -317,7 +322,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V29 · atualizado em 18/12/2026 às 10:32</p>
+      <p class="version">Minhas Finanças · V30 · atualizado em 18/12/2026 às 12:13</p>
     </section>
   </main>
 

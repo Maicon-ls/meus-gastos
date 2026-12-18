@@ -71,6 +71,37 @@
     $('#avatar').innerHTML = name ? `<span>${esc(name.charAt(0).toUpperCase())}</span>` : icon('user');
   }
 
+  // Desenha a rosca com elementos SVG de verdade (createElementNS) e o giro de -90° como
+  // atributo do SVG. No Safari do iPhone, o SVG montado por innerHTML com giro em CSS às vezes
+  // não era pintado ao abrir o app (só aparecia ao atualizar a página).
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function drawDonut(rows, tOut) {
+    const svg = $('#donut');
+    const R = 15.915; // circunferência = 100
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('transform', 'rotate(-90 21 21)');
+    const ring = (color, dash, offset) => {
+      const c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', '21'); c.setAttribute('cy', '21'); c.setAttribute('r', String(R));
+      c.setAttribute('fill', 'none'); c.setAttribute('stroke', color); c.setAttribute('stroke-width', '6');
+      if (dash) { c.setAttribute('stroke-dasharray', dash); c.setAttribute('stroke-dashoffset', String(offset)); }
+      g.appendChild(c);
+    };
+    ring('#E6ECE8');
+    let acc = 0;
+    rows.forEach((r) => {
+      const p = (r.v / tOut) * 100;
+      const gap = rows.length > 1 ? 0.6 : 0;
+      const d = Math.max(p - gap, 0.1);
+      ring(r.tag.color, `${d} ${100 - d}`, -acc);
+      acc += p;
+    });
+    svg.replaceChildren(g);
+    // força o navegador a pintar de novo no próximo quadro
+    svg.style.visibility = 'hidden'; void svg.getBoundingClientRect();
+    requestAnimationFrame(() => { svg.style.visibility = ''; });
+  }
+
   function renderHome() {
     const list = monthTx();
     const ins = list.filter((t) => t.type === 'receita');
@@ -97,17 +128,7 @@
     const byTag = {};
     outs.forEach((t) => { byTag[t.tag] = (byTag[t.tag] || 0) + t.amount; });
     const rows = Object.entries(byTag).map(([id, v]) => ({ tag: tagById(id), v })).sort((a, b) => b.v - a.v);
-    const svg = $('#donut');
-    const R = 15.915; // circunferência = 100
-    let html = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="var(--line)" stroke-width="6"></circle>`;
-    let acc = 0;
-    rows.forEach((r) => {
-      const p = (r.v / tOut) * 100;
-      const gap = rows.length > 1 ? 0.6 : 0;
-      html += `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${r.tag.color}" stroke-width="6" stroke-dasharray="${Math.max(p - gap, 0.1)} ${100 - Math.max(p - gap, 0.1)}" stroke-dashoffset="${-acc}"></circle>`;
-      acc += p;
-    });
-    svg.innerHTML = html;
+    drawDonut(rows, tOut);
     $('#donutTotal').textContent = money(tOut);
     const legendRows = state.catSort === 'az' ? rows.slice().sort((a, b) => a.tag.name.localeCompare(b.tag.name, 'pt-BR')) : rows;
     $$('#catSort button').forEach((b) => b.classList.toggle('active', b.dataset.sort === (state.catSort || 'valor')));
@@ -1325,6 +1346,9 @@
     else if (state.settings.pinHash && hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000) { sessionStorage.removeItem('mg.unlocked'); showLock('unlock'); }
   });
 
+  // ao voltar para o app (ou reabrir pelo ícone), redesenha o Início para a rosca não ficar em branco
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.settings) renderHome(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && state.settings) renderHome(); });
   /* ---------------- Início ---------------- */
   /* ---------------- Boas-vindas ---------------- */
   function showWelcome() {
@@ -1346,6 +1370,7 @@
     }
     sessionStorage.setItem('mg.welcomed', '1');
     $('#welcome').classList.add('hidden');
+    renderHome();
     setTimeout(async () => { await backupCheck(); dueCheck(); }, 400);
   });
   function maybeWelcome() { if (!sessionStorage.getItem('mg.welcomed')) showWelcome(); }

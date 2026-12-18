@@ -165,6 +165,22 @@
     }).sort(sortTx);
   }
 
+  // Cartão: marca todas as compras do mês no cartão como pagas de uma vez
+  function cardOpen() { return monthTx().filter((t) => t.type === 'despesa' && t.payment === 'cartao' && !isPaid(t)); }
+  function renderCardPay() {
+    const box = $('#cardPay'), open = state.filter.kind === 'cartao' ? cardOpen() : [];
+    box.classList.toggle('hidden', !open.length);
+    if (!open.length) return;
+    $('#cardPayTxt').innerHTML = `${open.length} compra${open.length > 1 ? 's' : ''} no cartão a pagar: <b>${money(sum(open))}</b>`;
+  }
+  $('#cardPayBtn').onclick = async () => {
+    const open = cardOpen(); if (!open.length) return;
+    if (!confirm(`Marcar ${open.length} compra${open.length > 1 ? 's' : ''} do cartão em ${monthLabel(state.month)} como paga${open.length > 1 ? 's' : ''} (${money(sum(open))})?`)) return;
+    const now = new Date().toISOString();
+    for (const t of open) await Store.saveTransaction(Object.assign({}, t, { paid: true, paidAt: now }));
+    buzz(); await reload(); toast('Cartão marcado como pago');
+  };
+
   // Lançamentos em formato de fluxo de caixa: Entradas em cima, Saídas embaixo, saldo no fim
   function sortForList(list) {
     const by = state.listSort || 'data', dir = state.listDir || 1;
@@ -191,6 +207,7 @@
     const invs = sortForList(list.filter((t) => t.type === 'investimento'));
     const tin = sum(ins), tout = sum(outs), tinv = sum(invs);
     $('#listTotal').textContent = `${list.length} lançamento(s) em ${monthLabel(state.month)}`;
+    renderCardPay();
     const dd = (t) => t.date.slice(8, 10) + '/' + t.date.slice(5, 7);
     const row = (t) => txHtml(t).replace(/(<li class="tx"[^>]*>)/, `$1<div class="when">${dd(t)}</div>`);
     let html = '';
@@ -727,6 +744,7 @@
     if (days === 0) return { txt: 'Vence hoje', cls: 'today' };
     return { txt: days === 1 ? 'Venceu ontem' : `Venceu há ${days} dias`, cls: 'late' };
   }
+  const dueKey = (t) => t.id + (t.date === todayStr() ? ':hoje' : ':vencida');
   let dueTimer = null;
   function renderSnooze() {
     const s = state.settings.dueSnooze ? new Date(state.settings.dueSnooze) : null, pill = $('#snoozePill');
@@ -748,6 +766,9 @@
     if (snooze) { delete state.settings.dueSnooze; Store.saveSettings(state.settings); renderSnooze(); force = true; }
     if (!force && sessionStorage.getItem('mgb.dueShown')) return;
     const items = overdueItems(); if (!items.length) return;
+    // "Ok, entendi" guarda as contas vistas: o aviso só volta se surgir conta nova ou se uma que vencia hoje passar a vencida
+    const seen = state.settings.dueSeen || [];
+    if (!force && items.every((t) => seen.includes(dueKey(t)))) return;
     sessionStorage.setItem('mgb.dueShown', '1');
     const el = document.createElement('div');
     el.className = 'modal';
@@ -772,7 +793,9 @@
       el.querySelector('.due-sub').innerHTML = items.some((x) => !isPaid(x)) ? subTxt() : 'Tudo pago por enquanto.';
     }; });
     const close = () => { el.remove(); reload(); };
-    el.querySelector('[data-ok]').onclick = close;
+    el.querySelector('[data-ok]').onclick = () => {
+      state.settings.dueSeen = items.filter((t) => !isPaid(t)).map(dueKey); Store.saveSettings(state.settings); close();
+    };
     el.querySelector('[data-later]').onclick = () => laterPicker(el.querySelector('.due-box'), close);
     document.body.appendChild(el);
   }

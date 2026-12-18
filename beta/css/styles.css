@@ -642,3 +642,8 @@ input::placeholder { color: #6E7D75; opacity: 1; }
 .topbar .hello { min-width: 0; }
 .topbar .appname { white-space: nowrap; }
 .top-r { align-items: flex-end; }
+
+/* Cartão: marcar tudo como pago */
+.card-pay { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 2px 0 10px; font-size: 13.5px; color: var(--muted); }
+.card-pay b { color: var(--text, #0B2B26); }
+.card-pay.hidden { display: none; }

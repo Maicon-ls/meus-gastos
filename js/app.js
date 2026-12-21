@@ -68,7 +68,6 @@
     const h = new Date().getHours(), part = h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite';
     const name = (state.settings.name || '').trim();
     $('#hello').textContent = name ? `Olá, ${name}` : `Olá, ${part}!`;
-    $('#avatar').innerHTML = name ? `<span>${esc(name.charAt(0).toUpperCase())}</span>` : icon('user');
   }
 
   // Desenha a rosca com elementos SVG de verdade (createElementNS) e o giro de -90° como
@@ -123,6 +122,11 @@
     $('#sumFixed').textContent = money(sum(outs.filter((t) => t.fixed)));
     // receitas de devolução de terceiros ou reembolso (continuam somando nas entradas)
     $('#sumThird').textContent = money(sum(ins.filter(isThirdIn)));
+    // só mostra as linhas com valor no mês
+    const statVals = { cartao: sum(outs.filter((t) => t.payment === 'cartao')), fatura: sum(outs.filter((t) => t.payment === 'fatura')),
+      pixdin: sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')), fixa: sum(outs.filter((t) => t.fixed)), terceiros: sum(ins.filter(isThirdIn)) };
+    $$('#statsCard .stat').forEach((b) => b.classList.toggle('hidden', !statVals[b.dataset.filter]));
+    $('#statsCard').classList.toggle('hidden', !Object.values(statVals).some(Boolean));
 
     // Rosca por tag
     const byTag = {};
@@ -229,7 +233,7 @@
     const ins = sortForList(list.filter((t) => t.type === 'receita')), outs = sortForList(list.filter((t) => t.type === 'despesa'));
     const invs = sortForList(list.filter((t) => t.type === 'investimento'));
     const tin = sum(ins), tout = sum(outs), tinv = sum(invs);
-    $('#listTotal').textContent = `${list.length} lançamento(s) em ${monthLabel(state.month)}`;
+    $('#listTotal').textContent = `${list.length} ${list.length === 1 ? 'lançamento' : 'lançamentos'} em ${monthLabel(state.month)}`;
     renderCardPay();
     const dd = (t) => t.date.slice(8, 10) + '/' + t.date.slice(5, 7);
     const row = (t) => txHtml(t).replace(/(<li class="tx"[^>]*>)/, `$1<div class="when">${dd(t)}</div>`);
@@ -274,6 +278,10 @@
     $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts');
     if (view === 'charts') showChartsYear();
     $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts' || view === 'help');
+    // Olá só no Início; nas outras abas, o nome da aba
+    const title = { list: 'Extrato', charts: 'Gráficos', help: 'Ajuda' }[view];
+    $('#hello').classList.toggle('hidden', !!title); $('#appName').classList.toggle('hidden', !!title);
+    $('#viewTitle').classList.toggle('hidden', !title); $('#viewTitle').textContent = title || '';
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', (e) => {
@@ -368,7 +376,7 @@
     $('#instBox').classList.toggle('hidden', !(f.type === 'despesa' && !f.id));
     updInstHint();
     $('#fixedLabel').textContent = f.type === 'despesa' ? 'Despesa fixa (repete todo mês)' : f.type === 'investimento' ? 'Investimento fixo (repete todo mês)' : 'Entrada fixa (repete todo mês)';
-    $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio, Conta de luz)' : f.type === 'investimento' ? 'Descrição (ex.: Tesouro Direto, CDB)' : 'Descrição (ex.: Salário, Freelance)';
+    $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio)' : f.type === 'investimento' ? 'Descrição (ex.: Tesouro)' : 'Descrição (ex.: Salário)';
   }
 
   const FIELDS = ['amount', 'description', 'tag', 'payment', 'company', 'third', 'type'];
@@ -640,7 +648,12 @@
       state.chartSelYear = year;
       state.chartSel = Number(nowMk.slice(0, 4)) === year ? Number(nowMk.slice(5)) - 1 : 11;
     }
+    // mostra a partir do primeiro mês com lançamentos (no mínimo 6 meses)
+    const firstData = vals.findIndex((v, i) => v !== 0 || state.tx.some((t) => t.date.slice(0, 7) === year + '-' + String(i + 1).padStart(2, '0')));
+    const start = Math.min(firstData < 0 ? 6 : firstData, state.chartSel, 6);
+    $('#bars').style.gridTemplateColumns = `repeat(${12 - start}, minmax(0, 1fr))`;
     $('#bars').innerHTML = vals.map((v, i) => {
+      if (i < start) return '';
       const h = Math.abs(v) / range * 100;
       const top = v >= 0 ? base - h : base;
       return `<button type="button" class="col ${i === state.chartSel ? 'sel' : ''}" data-m="${i}" aria-label="${MES_LONGO[i]}: ${money(v)}">
@@ -759,7 +772,7 @@
     const base = Number(r.value);
     $('#planBaseVal').textContent = money(base);
     $('#planBaseMax').textContent = money(sal);
-    $('#planBaseHint').textContent = `Salário de ${monthLabel(mk).toLowerCase()}. A conta é refeita quando um novo salário é lançado.`;
+    $('#planBaseHint').textContent = `Salário de ${monthLabel(mk).toLowerCase()}. Arraste para usar só uma parte.`;
     r.style.setProperty('--p', (sal ? base / sal * 100 : 0) + '%');
     const fixReal = planFixedReal(mk);
     const fixIdeal = Math.round(base * 0.5), lazer = Math.round(base * 0.3), inv = Math.round(base * 0.2);
@@ -773,20 +786,18 @@
     if (!fixReal) st = `<p class="st"><span class="tagst neutral">Sem dados</span> Marque suas contas como <b>fixas</b> para comparar.</p>`;
     else if (diff <= 0) st = `<p class="st"><span class="tagst ok">Dentro do sugerido</span> Suas despesas fixas usam ${pct(fixReal, base)}% do salário. Sobram ${money(-diff)} dentro da faixa.</p>`;
     else st = `<p class="st"><span class="tagst bad">Acima do sugerido</span> Suas despesas fixas usam ${pct(fixReal, base)}% do salário, ${money(diff)} acima dos 50%.</p>`;
-    $('#planFixed').innerHTML = `<h3>Despesas fixas: sugerido x atual</h3>
+    $('#planFixed').innerHTML = `<h3>Despesas fixas: sugerido e atual</h3>
       <div class="cmp"><span>Sugerido</span><div class="trk"><i style="width:${fixIdeal / w * 100}%" class="ideal"></i></div><b>${money(fixIdeal)}</b></div>
-      <div class="cmp"><span>Atual</span><div class="trk"><i style="width:${fixReal / w * 100}%" class="${diff > 0 ? 'over' : 'real'}"></i></div><b>${money(fixReal)}</b></div>${st}
-      <small class="muted">Atual = despesas marcadas como fixas em ${monthLabel(mk).toLowerCase()}.</small>`;
+      <div class="cmp"><span>Atual</span><div class="trk"><i style="width:${fixReal / w * 100}%" class="${diff > 0 ? 'over' : 'real'}"></i></div><b>${money(fixReal)}</b></div>${st}`;
     const invReal = sum(state.tx.filter((t) => t.type === 'investimento' && t.date.slice(0, 7) === mk));
     const wi = Math.max(invReal, inv) || 1, di = invReal - inv;
     let sti;
     if (!invReal) sti = `<p class="st"><span class="tagst neutral">Nada investido</span>Lance o que você guarda como <b>Investimento</b> para acompanhar a meta.</p>`;
     else if (di >= 0) sti = `<p class="st"><span class="tagst ok">Meta atingida</span>Você investiu ${pct(invReal, base)}% do salário${di ? `, ${money(di)} além da meta` : ''}.</p>`;
     else sti = `<p class="st"><span class="tagst mid">No caminho</span>Você investiu ${pct(invReal, base)}% do salário. Faltam ${money(-di)} para os 20%.</p>`;
-    $('#planInv').innerHTML = `<h3>Investimentos: meta x investido</h3>
+    $('#planInv').innerHTML = `<h3>Investimentos: meta e investido</h3>
       <div class="cmp"><span>Meta 20%</span><div class="trk"><i style="width:${inv / wi * 100}%" class="ideal"></i></div><b>${money(inv)}</b></div>
-      <div class="cmp"><span>Investido</span><div class="trk"><i style="width:${invReal / wi * 100}%" class="real"></i></div><b>${money(invReal)}</b></div>${sti}
-      <small class="muted">Investido = lançamentos do tipo Investimento em ${monthLabel(mk).toLowerCase()}.</small>`;
+      <div class="cmp"><span>Investido</span><div class="trk"><i style="width:${invReal / wi * 100}%" class="real"></i></div><b>${money(invReal)}</b></div>${sti}`;
     const rb = state.settings.planReserve === 'fixos' ? 'fixos' : 'salario';
     $$('#planReserveBase button').forEach((b) => b.classList.toggle('active', b.dataset.r === rb));
     const resBase = rb === 'fixos' ? fixReal : base;
@@ -902,7 +913,7 @@
     } else if (e.target.classList.contains('rm')) {
       const used = state.tx.filter((x) => x.tag === t.id).length;
       if (state.tags.filter((x) => x.type === t.type).length <= 1) { toast('Mantenha ao menos uma tag'); return; }
-      if (!confirm(used ? `A tag "${t.name}" está em ${used} lançamento(s). Excluir mesmo assim? Eles ficarão como "${t.name}" no histórico.` : `Excluir a tag "${t.name}"?`)) return;
+      if (!confirm(used ? `A tag "${t.name}" está em ${used} ${used === 1 ? 'lançamento' : 'lançamentos'}. Excluir mesmo assim? Eles ficarão como "${t.name}" no histórico.` : `Excluir a tag "${t.name}"?`)) return;
       state.tags = state.tags.filter((x) => x.id !== t.id);
       // mantém o nome/cor no histórico guardando a tag como "arquivada"
       if (used) state.tags.push(Object.assign({}, t, { archived: true, type: t.type + '-arquivada' }));
@@ -980,7 +991,7 @@
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (iOS) location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
     else download('contas-' + state.month + '.ics', ics, 'text/calendar;charset=utf-8');
-    toast('Abra o arquivo para adicionar ' + items.length + ' lembrete(s) à agenda');
+    toast('Abra o arquivo para adicionar ' + (items.length === 1 ? '1 lembrete' : items.length + ' lembretes') + ' à agenda');
   };
   $('#remindWa').onclick = () => {
     const items = dueItems(); if (!items.length) return;
@@ -1185,7 +1196,7 @@
     const file = e.target.files[0]; if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!confirm(`Restaurar ${data.transactions.length} lançamento(s)? Os dados atuais serão substituídos.`)) return;
+      if (!confirm(`Restaurar ${data.transactions.length} ${data.transactions.length === 1 ? 'lançamento' : 'lançamentos'}? Os dados atuais serão substituídos.`)) return;
       await Store.importAll(data); await reload(); toast('Backup restaurado');
     } catch (err) { toast('Arquivo de backup inválido'); }
     e.target.value = '';
@@ -1201,7 +1212,7 @@
     ]);
     if (ok !== 'yes') return;
     for (const t of list) await Store.deleteTransaction(t.id);
-    state.draft = null; await reload(); toast(list.length + ' lançamento(s) apagado(s)');
+    state.draft = null; await reload(); toast(list.length === 1 ? '1 lançamento apagado' : list.length + ' lançamentos apagados');
   }; });
 
   /* ---------------- PIN ---------------- */
@@ -1354,8 +1365,7 @@
   function showWelcome() {
     const first = !state.settings.onboarded;
     const name = (state.settings.name || '').trim();
-    $('#wTitle').textContent = (!first && name) ? `Olá, ${name}` : 'Olá!';
-    $('#wSub').textContent = (!first && !name) ? 'Que bom ter você de volta' : 'Boas-vindas';
+    $('#wTitle').textContent = (!first && name) ? `Olá, ${name}` : (first ? 'Boas-vindas' : 'Que bom ter você de volta');
     $('#wNameBox').classList.toggle('hidden', !first);
     if (first) $('#wName').value = name;
     $('#welcome').classList.remove('hidden');

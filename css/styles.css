@@ -1,3 +1,8 @@
+@font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/inter-400.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url(../fonts/inter-500.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url(../fonts/inter-600.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url(../fonts/inter-700.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 800; font-display: swap; src: url(../fonts/inter-800.woff2) format('woff2'); }
 :root {
   /* V2 — paleta verde: branco domina, verde escuro em segundo, verde claro em terceiro */
   --bg: #ffffff;
@@ -660,3 +665,30 @@ body[data-view=settings] main { padding-top: calc(24px + var(--safe-t)); }
 .how .chev { width: 18px; height: 18px; transition: transform .2s; }
 .how[open] .chev { transform: rotate(180deg); }
 .how p { margin: 8px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* V34: caixinhas do Início menores para caberem todas na primeira tela do celular */
+.hero button { font: inherit; }
+.stats { gap: 8px; margin-bottom: 8px; }
+.stats .stat { gap: 6px 8px; padding: 10px 12px; border-radius: 14px; }
+.stats .stat .sico { width: 26px; height: 26px; border-radius: 8px; }
+.stats .stat .sico .i { width: 15px; height: 15px; }
+.stats .stat .label { font-size: 12px; line-height: 1.2; }
+.stats .stat .num { font-size: 15px; }
+.card-pay.home { gap: 8px; padding: 12px; margin: 0 0 10px; border-radius: 14px; }
+.cp-head { font-size: 13px; }
+.cp-val { font-size: 20px; }
+.cp-n { font-size: 13px; }
+.card-pay.home .cp-btn { min-height: 38px; font-size: 13px; }
+
+/* V34: cartão de saldo e Cartão a pagar mais baixos */
+.hero.cc { padding: 14px 16px 12px; margin-bottom: 10px; }
+.hero .big { font-size: 32px; margin: 4px 0 10px; }
+.hero .row2 button { padding: 8px 10px; }
+.cc-inv { margin-top: 8px; padding: 7px 12px; }
+.hero .bar { margin-top: 10px; }
+.cc-foot { margin-top: 6px; }
+.card-pay.home { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "head btn" "txt btn"; align-items: center; column-gap: 12px; row-gap: 4px; }
+.card-pay.home .cp-head { grid-area: head; }
+.card-pay.home .cp-txt { grid-area: txt; flex-direction: column; align-items: flex-start; gap: 0; }
+.card-pay.home .cp-btn { grid-area: btn; width: auto; min-height: 38px; padding: 0 12px; }
+.card-pay.home { padding-right: 70px; position: relative; } .card-pay.home .cp-btn { font-size: 12px; padding: 0 10px; }

@@ -28,6 +28,40 @@
     { id: 'previdencia', name: 'Previdência', type: 'investimento', color: '#7A9A3A' },
   ];
 
+
+  // Validação de dados vindos de backup (arquivo pode ter sido alterado)
+  const TYPES = ['despesa', 'receita', 'investimento'];
+  const isColor = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
+  const str = (v, n) => String(v == null ? '' : v).slice(0, n || 200);
+  function cleanTag(t) {
+    if (!t || typeof t !== 'object' || !t.id) return null;
+    return { id: str(t.id, 60), name: str(t.name, 60) || 'Sem nome', type: TYPES.includes(t.type) ? t.type : 'despesa', color: isColor(t.color) ? t.color : '#9AA5A0' };
+  }
+  function cleanTx(t) {
+    if (!t || typeof t !== 'object' || !t.id || !TYPES.includes(t.type)) return null;
+    if (typeof t.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return null;
+    if (!Number.isFinite(t.amount) || t.amount < 0 || t.amount > 1e12) return null;
+    const o = {};
+    Object.keys(t).forEach((k) => {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      const v = t[k];
+      if (typeof v === 'string') o[k] = v.slice(0, 300);
+      else if (typeof v === 'boolean' || v === null) o[k] = v;
+      else if (typeof v === 'number' && Number.isFinite(v)) o[k] = v;
+      else if (k === 'inst' && v && Number.isFinite(v.n) && Number.isFinite(v.of)) o[k] = { n: v.n, of: v.of };
+    });
+    o.id = str(t.id, 60); o.type = t.type; o.date = t.date; o.amount = Math.round(t.amount);
+    return o;
+  }
+
+  function cleanBackup(data) {
+    if (!data || typeof data !== 'object' || !Array.isArray(data.transactions) || data.transactions.length > 200000) throw new Error('Arquivo inválido');
+    if (data.tags != null && !Array.isArray(data.tags)) throw new Error('Arquivo inválido');
+    const transactions = data.transactions.map(cleanTx);
+    if (transactions.some((t) => !t)) throw new Error('Arquivo inválido');
+    return { version: 1, transactions, tags: (data.tags || []).map(cleanTag).filter(Boolean) };
+  }
+
   function emptyDb() {
     return { version: 1, transactions: [], tags: DEFAULT_TAGS.slice(), settings: {} };
   }
@@ -42,6 +76,7 @@
       } catch (e) {
         this._db = emptyDb();
       }
+      if (Array.isArray(this._db.tags)) this._db.tags = this._db.tags.map(cleanTag).filter(Boolean);
       if (!this._db.tags || !this._db.tags.length) this._db.tags = DEFAULT_TAGS.slice();
       this._db.settings = this._db.settings || {};
       // V2: cores novas para as tags padrão que ainda estão com a cor antiga
@@ -77,8 +112,9 @@
     async getSettings() { return Object.assign({}, this._load().settings); },
     async saveSettings(s) { this._load().settings = s; this._save(); },
     async exportAll() { return JSON.parse(JSON.stringify(this._load())); },
+    async checkBackup(data) { return cleanBackup(data); },
     async importAll(data) {
-      if (!data || !Array.isArray(data.transactions)) throw new Error('Arquivo inválido');
+      data = cleanBackup(data);
       const settings = this._load().settings; // mantém o PIN atual
       this._db = Object.assign(emptyDb(), data, { settings });
       this._save();

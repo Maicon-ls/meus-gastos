@@ -569,7 +569,8 @@
 
   /* ---------------- Atalhos e expandir ---------------- */
   $('#dueMore').onclick = () => { state.expandDue = !state.expandDue; renderHome(); };
-  $$('[data-filter]').forEach((b) => { b.onclick = () => {
+  $$('[data-filter]').forEach((b) => { b.onkeydown = (e) => { if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); b.click(); } }; b.onclick = (e) => {
+    if (e && e.target.closest && e.target.closest('[data-cardpay]')) return;
     state.filter.kind = b.dataset.filter; state.filter.tag = '';
     $$('#filterType .chip').forEach((c) => c.classList.toggle('active', c.dataset.v === state.filter.kind));
     renderList(); go('list');

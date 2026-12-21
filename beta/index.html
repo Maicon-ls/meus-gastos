@@ -89,9 +89,9 @@
         <button class="stat neutral" data-filter="fixa"><span class="sico"><i data-icon="repeat" class=""></i></span><span class="label">Despesas fixas</span><span class="num" id="sumFixed">R$ 0,00</span></button>
         <button class="stat" data-filter="terceiros"><span class="sico"><i data-icon="hand-coins" class=""></i></span><span class="label">Recebido de terceiros</span><span class="num" id="sumThird">R$ 0,00</span></button>
       </div>
-      <div class="card-pay home hidden" id="cardPayHome">
-        <span class="cp-head"><span class="cp-ico"><i data-icon="credit-card" class=""></i></span><b>Cartão a pagar</b></span>
-        <span class="cp-txt"><span class="cp-val" id="cardPayHomeVal"></span><span class="cp-n" id="cardPayHomeN"></span></span>
+      <div class="card-pay home hidden" id="cardPayHome" data-filter="cartao" role="button" tabindex="0" aria-label="Ver extrato do cartão a pagar">
+        <span class="cp-head"><span class="cp-ico"><i data-icon="credit-card" class=""></i></span><span class="cp-title">Cartão a pagar</span><span class="cp-n" id="cardPayHomeN"></span></span>
+        <span class="cp-val" id="cardPayHomeVal"></span>
         <button type="button" class="cp-btn" data-cardpay><i data-icon="check" class=""></i> Marcar como pago</button>
       </div>
 

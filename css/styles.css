@@ -585,16 +585,20 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px soli
 body[data-view=settings] .topbar { display: none; }
 body[data-view=settings] main { padding-top: calc(24px + var(--safe-t)); }
 
-/* cartão de saldo: sem enfeites, entradas e saídas em linhas */
-.hero .big { font-size: 36px; margin: 6px 0 8px; letter-spacing: -.02em; }
-.cc-rows { display: flex; flex-direction: column; }
-.cc-row { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid rgba(218,241,222,.14); background: none; color: rgba(218,241,222,.8); font-size: 14px; text-align: left; }
-.cc-row span:last-child { font-weight: 700; font-size: 16px; color: #fff; font-variant-numeric: tabular-nums; }
-.cc-row:active { opacity: .7; }
-.hero #sumIn { color: #DAF1DE; }
-.hero #sumOut { color: #F7B3BE; }
-.hero #sumInv { color: #BFE3C8; }
-.hero .bar { margin-top: 6px; }
+/* V33: cartão de saldo como na V31 (Entradas e Saídas em caixinhas) */
+.hero .big { letter-spacing: -.5px; }
+.hero .row2 { display: flex; gap: 10px; }
+.hero.cc::after { content: ""; position: absolute; right: -60px; top: -80px; width: 220px; height: 220px; border-radius: 50%; background: rgba(218,241,222,.06); pointer-events: none; }
+.hero .row2 button { flex: 1; text-align: left; color: #fff; background: rgba(218,241,222,.1); border: 1px solid rgba(218,241,222,.16); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.hero .row2 button:active { background: rgba(218,241,222,.2); }
+.hero .row2 .label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.hero .row2 .label .i { width: 14px; height: 14px; }
+.hero .row2 span:last-child { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.cc-inv { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 10px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; font: inherit; }
+.cc-inv .label { display: flex; align-items: center; gap: 6px; font-size: 13px; opacity: .85; }
+.cc-inv .label svg { width: 16px; height: 16px; }
+.cc-inv #sumInv { font-weight: 700; color: #BFE3C8; font-variant-numeric: tabular-nums; }
 
 /* V33: caixinhas do Início em 2 linhas de 2 */
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }

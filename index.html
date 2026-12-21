@@ -70,11 +70,11 @@
           <div class="label">Saldo restante do mês</div>
         </div>
         <div class="big" id="sumSaldo">R$ 0,00</div>
-        <div class="cc-rows">
-          <button class="cc-row" data-filter="receita"><span>Entradas</span><span id="sumIn">R$ 0,00</span></button>
-          <button class="cc-row" data-filter="despesa"><span>Saídas</span><span id="sumOut">R$ 0,00</span></button>
-          <button class="cc-row hidden" id="invRow" data-filter="investimento"><span>Investido no mês</span><span id="sumInv">R$ 0,00</span></button>
+        <div class="row2">
+          <button data-filter="receita"><span class="label"><i data-icon="arrow-down-left" class=""></i> Entradas</span><span id="sumIn">R$ 0,00</span></button>
+          <button data-filter="despesa"><span class="label"><i data-icon="arrow-up-right" class=""></i> Saídas</span><span id="sumOut">R$ 0,00</span></button>
         </div>
+        <button class="cc-inv hidden" id="invRow" data-filter="investimento"><span class="label"><i data-icon="piggy-bank" class=""></i> Investido no mês</span><span id="sumInv">R$ 0,00</span></button>
         <div class="bar"><div id="usedBar"></div></div>
         <div class="cc-foot"><span class="hint" id="usedHint"></span></div>
       </div>
@@ -324,7 +324,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V33 · atualizado em 20/12/2026 às 22:22</p>
+      <p class="version">Minhas Finanças · V33 · atualizado em 20/12/2026 às 22:26</p>
     </section>
   </main>
 

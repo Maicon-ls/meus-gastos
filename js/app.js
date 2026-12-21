@@ -113,20 +113,15 @@
     const pct = tIn ? Math.min(100, Math.round((used / tIn) * 100)) : (used ? 100 : 0);
     $('#usedBar').style.width = pct + '%';
     $('#usedHint').textContent = tIn ? `Você já usou ${Math.round((used / tIn) * 100)}% das entradas do mês` : (used ? 'Nenhuma entrada lançada neste mês' : 'Toque no + para fazer o primeiro lançamento');
-    $('#sumCard').textContent = money(sum(outs.filter((t) => t.payment === 'cartao')));
     const cOpen = cardOpen();
     $('#cardPayHome').classList.toggle('hidden', !cOpen.length);
-    $('#cardPayHomeTxt').textContent = `${cOpen.length} compra${cOpen.length > 1 ? 's' : ''} · ${money(sum(cOpen))}`;
+    $('#cardPayHomeVal').textContent = money(sum(cOpen));
+    $('#cardPayHomeN').textContent = `${cOpen.length} compra${cOpen.length > 1 ? 's' : ''} a pagar`;
     $('#sumBills').textContent = money(sum(outs.filter((t) => t.payment === 'fatura')));
     $('#sumOther').textContent = money(sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')));
     $('#sumFixed').textContent = money(sum(outs.filter((t) => t.fixed)));
     // receitas de devolução de terceiros ou reembolso (continuam somando nas entradas)
     $('#sumThird').textContent = money(sum(ins.filter(isThirdIn)));
-    // só mostra as linhas com valor no mês
-    const statVals = { cartao: sum(outs.filter((t) => t.payment === 'cartao')), fatura: sum(outs.filter((t) => t.payment === 'fatura')),
-      pixdin: sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')), fixa: sum(outs.filter((t) => t.fixed)), terceiros: sum(ins.filter(isThirdIn)) };
-    $$('#statsCard .stat').forEach((b) => b.classList.toggle('hidden', !statVals[b.dataset.filter]));
-    $('#statsCard').classList.toggle('hidden', !Object.values(statVals).some(Boolean));
 
     // Rosca por tag
     const byTag = {};

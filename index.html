@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://minhasfinancas.goatcounter.com; connect-src 'self' https://api.bcb.gov.br; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F4F6F5">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,9 +13,6 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -324,7 +322,7 @@
         <button class="btn danger ghost" data-clear="receita">Limpar todas as receitas</button>
         <button class="btn danger" data-clear="tudo">Limpar tudo (despesas e receitas)</button>
       </div>
-      <p class="version">Minhas Finanças · V33 · atualizado em 20/12/2026 às 22:26</p>
+      <p class="version">Minhas Finanças · V34 · atualizado em 21/12/2026 às 09:55</p>
     </section>
   </main>
 
@@ -404,7 +402,5 @@
   <script src="js/store.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/app.js"></script>
-  <!-- Contador anônimo de uso (GoatCounter): sem cookies, sem nome e sem valores -->
-  <script data-goatcounter="https://minhasfinancas.goatcounter.com/count" data-goatcounter-settings='{"no_onload": true}' async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -698,7 +698,7 @@
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
   function csv(list) {
-    const cell = (v) => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const cell = (v, num) => { let s = String(v == null ? '' : v); if (!num && /^[=+\-@\t\r]/.test(s)) s = "'" + s; /* evita fórmulas no Excel/Planilhas */ return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const head = ['Data', 'Tipo', 'Descrição', 'Tag', 'Pagamento', 'Empresa', 'Terceiro', 'Fixa', 'Parcela', 'Situação', 'Valor'];
     const rows = list.slice().sort((a, b) => a.date.localeCompare(b.date)).map((t) => {
       const [y, m, d] = t.date.split('-');
@@ -706,7 +706,7 @@
         t.type === 'despesa' ? (PAY[t.payment] || '') : '', t.company, t.third, t.fixed ? 'Sim' : 'Não', t.inst ? t.inst.n + '/' + t.inst.of : '', t.type === 'despesa' ? (isPaid(t) ? 'Pago' : 'A pagar') : '',
         ((t.type === 'receita' ? 1 : -1) * t.amount / 100).toFixed(2).replace('.', ',')];
     });
-    return '﻿' + [head].concat(rows).map((r) => r.map(cell).join(';')).join('\r\n');
+    return '﻿' + [head].concat(rows).map((r) => r.map((v, i) => cell(v, i === 10)).join(';')).join('\r\n');
   }
   $('#exportCsv').onclick = () => { if (!state.tx.length) return toast('Nada para exportar'); download('meus-gastos.csv', csv(state.tx), 'text/csv;charset=utf-8'); };
   $('#exportCsvMonth').onclick = () => { const l = monthTx(); if (!l.length) return toast('Nada neste mês'); download('meus-gastos-' + state.month + '.csv', csv(l), 'text/csv;charset=utf-8'); };
@@ -885,7 +885,9 @@
   $('#restore').onchange = async (e) => {
     const file = e.target.files[0]; if (!file) return;
     try {
+      if (file.size > 20e6) throw new Error('grande');
       const data = JSON.parse(await file.text());
+      await Store.checkBackup(data);
       if (!confirm(`Restaurar ${data.transactions.length} ${data.transactions.length === 1 ? 'lançamento' : 'lançamentos'}? Os dados atuais serão substituídos.`)) return;
       await Store.importAll(data); await reload(); toast('Backup restaurado');
     } catch (err) { toast('Arquivo de backup inválido'); }
@@ -1094,13 +1096,13 @@
     const days = Math.round((new Date(today + 'T12:00') - new Date(first + 'T12:00')) / 86400000);
     const faixa = days === 0 ? 'primeiro-dia' : days <= 7 ? 'voltou-1a-semana' : days <= 30 ? 'voltou-1o-mes' : days <= 90 ? 'usando-1-a-3-meses' : 'usando-mais-de-3-meses';
     const daily = localStorage.getItem('mgb.lastCount') !== today;
-    const send = (tries) => {
-      const gc = window.goatcounter;
-      if (!gc || !gc.count) { if (tries < 20) setTimeout(() => send(tries + 1), 500); return; }
-      gc.count({ path: 'beta/abertura', title: 'Beta: app aberto' });
-      if (daily) { gc.count({ path: 'beta/uso-diario/' + faixa, title: 'Beta: aparelho ativo hoje: ' + faixa.replace(/-/g, ' '), event: true }); localStorage.setItem('mgb.lastCount', today); }
+    // Contador anônimo sem script de terceiros: só uma imagem de 1 pixel, sem acesso aos dados do app
+    const count = (path, title, event) => {
+      const q = 'p=' + encodeURIComponent(path) + '&t=' + encodeURIComponent(title) + (event ? '&e=true' : '') + '&rnd=' + Math.random().toString(36).slice(2, 8);
+      new Image().src = 'https://minhasfinancas.goatcounter.com/count?' + q;
     };
-    send(0);
+    count('beta/abertura', 'Beta: App aberto');
+    if (daily) { count('beta/uso-diario/' + faixa, 'Beta: Aparelho ativo hoje: ' + faixa.replace(/-/g, ' '), true); localStorage.setItem('mgb.lastCount', today); }
   })();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
 })();

@@ -69,7 +69,6 @@
     const h = new Date().getHours(), part = h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite';
     const name = (state.settings.name || '').trim();
     $('#hello').textContent = name ? `Olá, ${name}` : `Olá, ${part}!`;
-    $('#avatar').innerHTML = name ? `<span>${esc(name.charAt(0).toUpperCase())}</span>` : icon('user');
   }
 
   // Desenha a rosca com elementos SVG de verdade (createElementNS) e o giro de -90° como
@@ -115,10 +114,10 @@
     const pct = tIn ? Math.min(100, Math.round((used / tIn) * 100)) : (used ? 100 : 0);
     $('#usedBar').style.width = pct + '%';
     $('#usedHint').textContent = tIn ? `Você já usou ${Math.round((used / tIn) * 100)}% das entradas do mês` : (used ? 'Nenhuma entrada lançada neste mês' : 'Toque no + para fazer o primeiro lançamento');
-    $('#sumCard').textContent = money(sum(outs.filter((t) => t.payment === 'cartao')));
     const cOpen = cardOpen();
     $('#cardPayHome').classList.toggle('hidden', !cOpen.length);
-    $('#cardPayHomeTxt').textContent = `${cOpen.length} compra${cOpen.length > 1 ? 's' : ''} · ${money(sum(cOpen))}`;
+    $('#cardPayHomeVal').textContent = money(sum(cOpen));
+    $('#cardPayHomeN').textContent = `${cOpen.length} compra${cOpen.length > 1 ? 's' : ''} a pagar`;
     $('#sumBills').textContent = money(sum(outs.filter((t) => t.payment === 'fatura')));
     $('#sumOther').textContent = money(sum(outs.filter((t) => t.payment === 'pix' || t.payment === 'dinheiro')));
     $('#sumFixed').textContent = money(sum(outs.filter((t) => t.fixed)));
@@ -230,7 +229,7 @@
     const ins = sortForList(list.filter((t) => t.type === 'receita')), outs = sortForList(list.filter((t) => t.type === 'despesa'));
     const invs = sortForList(list.filter((t) => t.type === 'investimento'));
     const tin = sum(ins), tout = sum(outs), tinv = sum(invs);
-    $('#listTotal').textContent = `${list.length} lançamento(s) em ${monthLabel(state.month)}`;
+    $('#listTotal').textContent = `${list.length} ${list.length === 1 ? 'lançamento' : 'lançamentos'} em ${monthLabel(state.month)}`;
     renderCardPay();
     const dd = (t) => t.date.slice(8, 10) + '/' + t.date.slice(5, 7);
     const row = (t) => txHtml(t).replace(/(<li class="tx"[^>]*>)/, `$1<div class="when">${dd(t)}</div>`);
@@ -274,6 +273,10 @@
     $$('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.go === view));
     $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts');
     $('#fab').classList.toggle('hidden', view === 'settings' || view === 'charts' || view === 'help');
+    // Olá só no Início; nas outras abas, o nome da aba
+    const title = { list: 'Extrato', charts: 'Gráficos', help: 'Ajuda' }[view];
+    $('#hello').classList.toggle('hidden', !!title); $('#appName').classList.toggle('hidden', !!title);
+    $('#viewTitle').classList.toggle('hidden', !title); $('#viewTitle').textContent = title || '';
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', (e) => {
@@ -367,7 +370,7 @@
     $('#instBox').classList.toggle('hidden', !(f.type === 'despesa' && !f.id));
     updInstHint();
     $('#fixedLabel').textContent = f.type === 'despesa' ? 'Despesa fixa (repete todo mês)' : f.type === 'investimento' ? 'Investimento fixo (repete todo mês)' : 'Entrada fixa (repete todo mês)';
-    $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio, Conta de luz)' : f.type === 'investimento' ? 'Descrição (ex.: Tesouro Direto, CDB)' : 'Descrição (ex.: Salário, Freelance)';
+    $('#fDesc').placeholder = f.type === 'despesa' ? 'Descrição (ex.: Remédio)' : f.type === 'investimento' ? 'Descrição (ex.: Tesouro)' : 'Descrição (ex.: Salário)';
   }
 
   const FIELDS = ['amount', 'description', 'tag', 'payment', 'company', 'third', 'type'];
@@ -600,7 +603,7 @@
     } else if (e.target.classList.contains('rm')) {
       const used = state.tx.filter((x) => x.tag === t.id).length;
       if (state.tags.filter((x) => x.type === t.type).length <= 1) { toast('Mantenha ao menos uma tag'); return; }
-      if (!confirm(used ? `A tag "${t.name}" está em ${used} lançamento(s). Excluir mesmo assim? Eles ficarão como "${t.name}" no histórico.` : `Excluir a tag "${t.name}"?`)) return;
+      if (!confirm(used ? `A tag "${t.name}" está em ${used} ${used === 1 ? 'lançamento' : 'lançamentos'}. Excluir mesmo assim? Eles ficarão como "${t.name}" no histórico.` : `Excluir a tag "${t.name}"?`)) return;
       state.tags = state.tags.filter((x) => x.id !== t.id);
       // mantém o nome/cor no histórico guardando a tag como "arquivada"
       if (used) state.tags.push(Object.assign({}, t, { archived: true, type: t.type + '-arquivada' }));
@@ -678,7 +681,7 @@
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (iOS) location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
     else download('contas-' + state.month + '.ics', ics, 'text/calendar;charset=utf-8');
-    toast('Abra o arquivo para adicionar ' + items.length + ' lembrete(s) à agenda');
+    toast('Abra o arquivo para adicionar ' + (items.length === 1 ? '1 lembrete' : items.length + ' lembretes') + ' à agenda');
   };
   $('#remindWa').onclick = () => {
     const items = dueItems(); if (!items.length) return;
@@ -883,7 +886,7 @@
     const file = e.target.files[0]; if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!confirm(`Restaurar ${data.transactions.length} lançamento(s)? Os dados atuais serão substituídos.`)) return;
+      if (!confirm(`Restaurar ${data.transactions.length} ${data.transactions.length === 1 ? 'lançamento' : 'lançamentos'}? Os dados atuais serão substituídos.`)) return;
       await Store.importAll(data); await reload(); toast('Backup restaurado');
     } catch (err) { toast('Arquivo de backup inválido'); }
     e.target.value = '';
@@ -899,7 +902,7 @@
     ]);
     if (ok !== 'yes') return;
     for (const t of list) await Store.deleteTransaction(t.id);
-    state.draft = null; await reload(); toast(list.length + ' lançamento(s) apagado(s)');
+    state.draft = null; await reload(); toast(list.length === 1 ? '1 lançamento apagado' : list.length + ' lançamentos apagados');
   }; });
 
   /* ---------------- PIN ---------------- */
@@ -1052,8 +1055,7 @@
   function showWelcome() {
     const first = !state.settings.onboarded;
     const name = (state.settings.name || '').trim();
-    $('#wTitle').textContent = (!first && name) ? `Olá, ${name}` : 'Olá!';
-    $('#wSub').textContent = (!first && !name) ? 'Que bom ter você de volta' : 'Boas-vindas';
+    $('#wTitle').textContent = (!first && name) ? `Olá, ${name}` : (first ? 'Boas-vindas' : 'Que bom ter você de volta');
     $('#wNameBox').classList.toggle('hidden', !first);
     if (first) $('#wName').value = name;
     $('#welcome').classList.remove('hidden');

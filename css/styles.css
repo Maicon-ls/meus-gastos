@@ -596,21 +596,32 @@ body[data-view=settings] main { padding-top: calc(24px + var(--safe-t)); }
 .hero #sumInv { color: #BFE3C8; }
 .hero .bar { margin-top: 6px; }
 
-/* resumo do mês em lista: só as linhas com valor */
-.stats { padding: 4px 16px; margin-bottom: 12px; }
-.stats .stat { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 13px 0; border: 0; background: none; text-align: left; }
-.stats .stat:not(.hidden) ~ .stat:not(.hidden) { border-top: 1px solid var(--line); }
-.stats .stat .label { font-size: 14px; color: var(--text); font-weight: 500; }
-.stats .stat .num { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.stats .stat.in .num { color: var(--in); }
-.stats .stat:active { opacity: .6; }
+/* V33: caixinhas do Início em 2 linhas de 2 */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stats .stat { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "ico label" "num num"; align-items: center; gap: 10px 10px;
+  min-width: 0; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 1px 3px rgba(5,31,32,.04); }
+.stats .stat:active { transform: scale(.98); }
+.stats .stat .sico { grid-area: ico; width: 32px; height: 32px; border-radius: 10px; background: var(--primary-soft); color: var(--primary-2); display: grid; place-items: center; }
+.stats .stat .sico .i { width: 18px; height: 18px; }
+.stats .stat.neutral .sico { background: #EEF0EF; color: #7A8580; }
+.stats .stat .label { grid-area: label; font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--muted); }
+.stats .stat .num { grid-area: num; font-size: 17px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* V33: Cartão a pagar maior, com valor e compras em destaque */
+.card-pay.home { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; margin: 0 0 12px; border-radius: 16px; }
+.cp-head { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); }
+.cp-head b { font-weight: 700; }
+.card-pay.home .cp-txt { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cp-val { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cp-n { font-size: 14px; font-weight: 600; color: var(--primary-2); white-space: nowrap; }
+.card-pay.home .cp-btn { width: 100%; min-height: 46px; font-size: 14px; }
 
 /* ícones soltos, sem quadradinho */
 .steps li > .i { width: 22px; height: 22px; color: var(--primary-2); }
 .split .sico { width: 24px; height: 24px; background: none !important; color: var(--primary-2); }
 .split .sico svg { width: 20px; height: 20px; }
 .plan-h > .i { width: 22px; height: 22px; color: var(--primary-2); margin-top: 1px; }
-.cp-ico { width: 24px; height: 24px; background: none; }
+.cp-ico { width: 24px; height: 24px; background: none; display: grid; place-items: center; }
 .bk-ico { width: auto; height: auto; background: none; display: block; margin-bottom: 4px; }
 .bk-ico svg { width: 28px; height: 28px; }
 .due-ico { background: none; }

@@ -143,8 +143,74 @@
     $('#dueMore').classList.toggle('hidden', due.length <= 4);
     $('#dueMore').textContent = state.expandDue ? 'Mostrar menos' : `Ver todas (${due.length})`;
     $('#dueActions').classList.toggle('hidden', !due.length);
+    renderDesk(tIn, tOut, tInv);
 
   }
+
+  /* ---------------- Início no computador (tela larga) ---------------- */
+  // Limite mensal: 80% das entradas do mês. A barra mostra quanto das saídas já foi gasto desse limite.
+  const LIMIT_PCT = 0.8;
+  function renderDesk(tIn, tOut, tInv) {
+    const limit = Math.round(tIn * LIMIT_PCT);
+    const pct = limit ? Math.round((tOut / limit) * 100) : 0;
+    const lc = $('#limitCard');
+    lc.classList.toggle('over', !!limit && pct >= 100);
+    lc.classList.toggle('warn', !!limit && pct >= 80 && pct < 100);
+    $('#limSpent').textContent = money(tOut);
+    $('#limOf').textContent = 'de ' + money(limit);
+    $('#limPct').textContent = limit ? pct + '%' : '';
+    $('#limBar').style.width = Math.min(100, pct) + '%';
+    $('#limMsg').textContent = !limit ? 'Lance suas entradas do mês para calcular o limite (80% do salário).'
+      : pct >= 100 ? `Limite atingido: as saídas passaram de 80% das entradas${tOut > limit ? ` (${money(tOut - limit)} acima)` : ''}.`
+      : pct >= 80 ? `Quase no limite: faltam ${money(limit - tOut)} para os 80% das entradas.`
+      : `Ainda dá para gastar ${money(limit - tOut)} dentro dos 80% das entradas.`;
+
+    // Mês a mês: receita para cima, despesa para baixo
+    const year = Number(state.month.slice(0, 4));
+    const ms = MES_CURTO.map((_, i) => {
+      const l = state.tx.filter((t) => t.date.slice(0, 7) === year + '-' + String(i + 1).padStart(2, '0'));
+      return { i, inc: sum(l.filter((t) => t.type === 'receita')), out: sum(l.filter((t) => t.type === 'despesa')), inv: sum(l.filter((t) => t.type === 'investimento')) };
+    });
+    const mx = Math.max(1, ...ms.map((m) => m.inc)), mn = Math.max(1, ...ms.map((m) => m.out));
+    const base = (mx / (mx + mn)) * 100, sel = Number(state.month.slice(5)) - 1;
+    $('#cashBal').textContent = money(ms.reduce((a, m) => a + m.inc - m.out - m.inv, 0));
+    $('#cashSub').textContent = 'Saldo restante em ' + year;
+    $('#cashBars').innerHTML = ms.map((m) => {
+      const hi = (m.inc / (mx + mn)) * 100, ho = (m.out / (mx + mn)) * 100;
+      return `<button type="button" class="col ${m.i === sel ? 'sel' : ''}" data-m="${m.i}" aria-label="${MES_CURTO[m.i]}: receita ${money(m.inc)}, despesa ${money(m.out)}">
+        <span class="area"><span class="z" style="top:${base}%"></span>
+        <span class="b in" style="top:${base - hi}%;height:${hi}%"></span><span class="b out" style="top:${base}%;height:${ho}%"></span></span>
+        <span class="m">${MES_CURTO[m.i]}</span></button>`;
+    }).join('');
+    $('#cashBars')._ms = ms; $('#cashBars')._year = year;
+
+    // Transações recentes
+    const rec = monthTx().slice().sort(sortTx).slice(0, 6);
+    $('#recentList').innerHTML = rec.length ? rec.map(txHtml).join('') : '<li class="empty">Nenhum lançamento neste mês</li>';
+  }
+  // em tela bem larga, "Contas a pagar" sobe para a coluna da esquerda (no celular fica depois da rosca)
+  (function () {
+    const mq = matchMedia('(min-width: 1500px)'), due = $('#dueCard');
+    const place = () => { if (mq.matches) document.querySelector('.hcol.c1').appendChild(due); else document.querySelector('.hcol.c3').appendChild(due); };
+    place(); (mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place));
+  })();
+  const MES_CURTO = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  (function () {
+    const bars = $('#cashBars'), tip = $('#cashTip');
+    bars.addEventListener('mouseover', (e) => {
+      const c = e.target.closest('.col'); if (!c || !bars._ms) return;
+      const m = bars._ms[Number(c.dataset.m)];
+      tip.innerHTML = `<b>${MES_CURTO[m.i]} de ${bars._year}</b><div><span>Receita</span><span>${money(m.inc)}</span></div><div><span>Despesa</span><span>${money(m.out)}</span></div>`;
+      const half = tip.offsetWidth / 2, x = c.offsetLeft + c.offsetWidth / 2;
+      tip.style.left = Math.max(half, Math.min(bars.offsetWidth - half, x)) + 'px';
+      tip.classList.add('on');
+    });
+    bars.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    bars.addEventListener('click', (e) => {
+      const c = e.target.closest('.col'); if (!c) return;
+      state.month = bars._year + '-' + String(Number(c.dataset.m) + 1).padStart(2, '0'); reload();
+    });
+  })();
 
   function sortTx(a, b) { return b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''); }
 

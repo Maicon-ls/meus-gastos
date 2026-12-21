@@ -69,6 +69,8 @@
   <main>
     <!-- INÍCIO -->
     <section id="view-home" class="view active">
+      <div class="home-grid">
+      <div class="hcol c1">
       <div class="hero cc">
         <div class="cc-top">
           <div class="label">Saldo restante do mês</div>
@@ -82,7 +84,14 @@
         <div class="bar"><div id="usedBar"></div></div>
         <div class="cc-foot"><span class="hint" id="usedHint"></span></div>
       </div>
-
+      <div class="card desk-only limit-card" id="limitCard">
+        <div class="h2row"><h2>Limite mensal</h2><span class="lim-pct" id="limPct">0%</span></div>
+        <div class="lim-vals"><b id="limSpent">R$ 0,00</b><span id="limOf">de R$ 0,00</span></div>
+        <div class="lim-bar"><div id="limBar"></div></div>
+        <p class="lim-msg" id="limMsg"></p>
+      </div>
+      </div>
+      <div class="hcol c2">
       <div class="stats" id="statsCard">
         <button class="stat neutral" data-filter="fatura"><span class="sico"><i data-icon="receipt" class=""></i></span><span class="label">Faturas</span><span class="num" id="sumBills">R$ 0,00</span></button>
         <button class="stat neutral" data-filter="pixdin"><span class="sico"><i data-icon="banknote" class=""></i></span><span class="label">Pix, débito e dinheiro</span><span class="num" id="sumOther">R$ 0,00</span></button>
@@ -94,7 +103,19 @@
         <span class="cp-val" id="cardPayHomeVal"></span>
         <button type="button" class="cp-btn" data-cardpay><i data-icon="check" class=""></i> Marcar como pago</button>
       </div>
-
+      <div class="card desk-only" id="cashCard">
+        <div class="cash-head">
+          <div><h2>Mês a mês</h2><div class="cash-sub" id="cashSub">Saldo do ano</div><div class="cash-bal" id="cashBal">R$ 0,00</div></div>
+          <div class="cash-legend"><span><i style="background:#163832"></i>Receita</span><span><i style="background:#A8E6B4"></i>Despesa</span></div>
+        </div>
+        <div class="cash-wrap"><div class="cash-tip" id="cashTip"></div><div class="cash-bars" id="cashBars"></div></div>
+      </div>
+      <div class="card desk-only recent-card" id="recentCard">
+        <div class="h2row"><h2>Transações recentes</h2><button type="button" class="link" data-go="list">Ver todas</button></div>
+        <ul class="tx-list" id="recentList"></ul>
+      </div>
+      </div>
+      <div class="hcol c3">
       <div class="card">
         <div class="h2row"><h2>Onde estou gastando</h2>
           <div class="sortsel wide" id="catSort" role="group" aria-label="Ordenar categorias">
@@ -119,7 +140,8 @@
           <button class="link" id="remindWa"><i data-icon="message-circle" class=""></i> WhatsApp</button>
         </div>
       </div>
-
+      </div>
+      </div>
     </section>
 
     <!-- LANÇAMENTOS -->
@@ -150,6 +172,7 @@
       </div>
       <div class="list-total" id="listTotal"></div>
       <div class="card-pay hidden" id="cardPay"><span id="cardPayTxt"></span><button type="button" class="due-pay" id="cardPayBtn" data-cardpay><i data-icon="check" class=""></i> Marcar cartão como pago</button></div>
+      <div class="tx-thead" aria-hidden="true"><span>Data</span><span></span><span>Descrição</span><span>Categoria</span><span>Valor</span><span>Situação</span></div>
       <ul class="tx-list" id="fullList"></ul>
     </section>
 
@@ -257,7 +280,7 @@
         <a class="btn" href="mailto:maicon.ls@hotmail.com?subject=Feedback%20-%20Minhas%20Finan%C3%A7as%20Beta"><i data-icon="message-circle" class=""></i> Enviar feedback por e-mail</a>
         <p class="hint fb-mail">Ou escreva para <b>maicon.ls@hotmail.com</b></p>
       </div>
-      <p class="version">Minhas Finanças · <b>Beta</b> (baseada na V34) · 21/12/2026</p>
+      <p class="version">Minhas Finanças · <b>Beta</b> (baseada na V36) · 21/12/2026</p>
       <p class="version owner">© 2026 Maicon · Todos os direitos reservados.<br>Versão de teste para uso interno. Não compartilhe fora da equipe sem autorização.</p>
     </section>
   </main>
@@ -265,9 +288,11 @@
   <button class="fab" id="fab" aria-label="Novo lançamento"><i data-icon="plus" class=""></i></button>
 
   <nav class="tabbar">
+    <div class="side-brand"><i data-icon="wallet" class=""></i><span>Minhas Finanças <span class="beta-tag">BETA</span></span></div>
     <button data-go="home" class="active"><i data-icon="house" class=""></i><span>Início</span></button>
     <button data-go="list"><i data-icon="list" class=""></i><span>Extrato</span></button>
     <button data-go="help"><i data-icon="circle-help" class=""></i><span>Ajuda</span></button>
+    <button data-go="settings" class="side-only"><i data-icon="settings" class=""></i><span>Ajustes</span></button>
   </nav>
 
   <!-- Formulário (bottom sheet) -->

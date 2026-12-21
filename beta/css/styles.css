@@ -696,8 +696,7 @@ body[data-view=settings] main { padding-top: calc(24px + var(--safe-t)); }
 .cc-inv { margin-top: 8px; padding: 7px 12px; }
 .hero .bar { margin-top: 10px; }
 .cc-foot { margin-top: 6px; }
-.card-pay.home { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "head btn" "txt btn"; align-items: center; column-gap: 12px; row-gap: 4px; }
-.card-pay.home .cp-head { grid-area: head; }
-.card-pay.home .cp-txt { grid-area: txt; flex-direction: column; align-items: flex-start; gap: 0; }
-.card-pay.home .cp-btn { grid-area: btn; width: auto; min-height: 38px; padding: 0 12px; }
-.card-pay.home { padding-right: 70px; position: relative; } .card-pay.home .cp-btn { font-size: 12px; padding: 0 10px; }
+/* V34: Cartão a pagar no modelo de antes (título, valor e botão embaixo), só mais baixo */
+.card-pay.home { gap: 6px; padding: 10px 12px; }
+.cp-head { white-space: nowrap; }
+.card-pay.home .cp-btn { width: 100%; min-height: 34px; font-size: 13px; }

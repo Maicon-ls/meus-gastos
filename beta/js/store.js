@@ -1,4 +1,4 @@
-/* Minhas Finanças (versão Beta) © 2026 Maicon (github.com/maicon-ls). Todos os direitos reservados. Cópia para teste interno; não redistribuir nem modificar sem autorização do autor. */
+/* Gastário (versão Beta) © 2026 Maicon (github.com/maicon-ls). Todos os direitos reservados. Cópia para teste interno; não redistribuir nem modificar sem autorização do autor. */
 /*
  * Camada de dados.
  * Hoje tudo fica no localStorage do aparelho. A interface é assíncrona de propósito:

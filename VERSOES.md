@@ -44,3 +44,4 @@ celular e não são afetados.
 | V35    | (este PR) | Início: Cartão a pagar abre o extrato do cartão ao tocar, com título, valor e cor no padrão das outras caixinhas, "N compras a pagar" à direita do título e mais espaço antes de "Marcar como pago". Oficial e Beta |
 | V36    | (este PR) | Versão para computador (tela larga, no mesmo link; celular não muda): menu lateral, Início em colunas com Limite mensal (80% das entradas), gráfico Mês a mês de receita e despesa, Transações recentes, e Extrato em tabela de tela cheia. Na Beta, sem a aba Gráficos |
 | V37    | (este PR) | Estatísticas de uso anônimas no PostHog (app aberto, telas, primeiro lançamento, backup, planilha; sem valores nem textos), opção de desligar em Ajustes > Privacidade, página de Termos de uso e privacidade; oficial e Beta |
+| V38    | (este PR) | Novo nome do app: Gastário (antes Minhas Finanças), no oficial e na Beta. Os dados salvos continuam os mesmos |

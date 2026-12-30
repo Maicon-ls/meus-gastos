@@ -333,6 +333,7 @@
 
   /* ---------------- Navegação ---------------- */
   function go(view) {
+    if (view !== state.view) Stats.ev('tela_aberta', { tela: { home: 'inicio', list: 'extrato', charts: 'graficos', help: 'ajuda', settings: 'ajustes' }[view] || 'outra' });
     state.view = view;
     document.body.dataset.view = view;
     $$('.view').forEach((v) => { const on = v.id === 'view-' + view; v.classList.toggle('active', on); if (on) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); } });
@@ -519,6 +520,8 @@
     else if (!f.payment) f.payment = 'cartao';
     const isNew = !f.id;
     const n = instCount();
+    const primeiro = isNew && !state.all.length;
+    const contar = () => { if (!isNew) return; if (primeiro) Stats.ev('primeiro_lancamento'); Stats.ev('lancamento_criado'); };
     if (isNew && f.type === 'despesa' && n > 1) {
       f.fixed = false;
       const group = Store.uid(), now = new Date().toISOString();
@@ -528,6 +531,7 @@
         inst: { n: i + 1, of: n, group: group, total: f.amount },
       }));
       await Store.saveMany(list);
+      contar();
       closeForm(true); state.month = f.date.slice(0, 7); await reload();
       toast(n + ' parcelas lançadas');
       return;
@@ -567,6 +571,7 @@
       }
     }
     await Store.saveTransaction(f);
+    contar();
     closeForm(true);
     state.month = f.date.slice(0, 7);
     await reload();
@@ -775,8 +780,8 @@
     });
     return '﻿' + [head].concat(rows).map((r) => r.map((v, i) => cell(v, i === 10)).join(';')).join('\r\n');
   }
-  $('#exportCsv').onclick = () => { if (!state.tx.length) return toast('Nada para exportar'); download('meus-gastos.csv', csv(state.tx), 'text/csv;charset=utf-8'); };
-  $('#exportCsvMonth').onclick = () => { const l = monthTx(); if (!l.length) return toast('Nada neste mês'); download('meus-gastos-' + state.month + '.csv', csv(l), 'text/csv;charset=utf-8'); };
+  $('#exportCsv').onclick = () => { if (!state.tx.length) return toast('Nada para exportar'); download('meus-gastos.csv', csv(state.tx), 'text/csv;charset=utf-8'); Stats.ev('planilha_exportada'); };
+  $('#exportCsvMonth').onclick = () => { const l = monthTx(); if (!l.length) return toast('Nada neste mês'); download('meus-gastos-' + state.month + '.csv', csv(l), 'text/csv;charset=utf-8'); Stats.ev('planilha_exportada'); };
 
   /* ---------------- Backup automático ---------------- */
   const BK_DAYS = { diario: 1, semanal: 7, mensal: 30 };
@@ -786,6 +791,7 @@
     const data = await Store.exportAll(); delete data.settings;
     download('backup-meus-gastos-' + todayStr() + '.json', JSON.stringify(data, null, 1), 'application/json');
     state.settings.backupLast = todayStr(); await Store.saveSettings(state.settings); renderBackup();
+    Stats.ev('backup_salvo', { automatico: !!silent });
     if (!silent) toast('Backup salvo');
   }
   const fmtD = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
@@ -956,7 +962,7 @@
       const data = JSON.parse(await file.text());
       await Store.checkBackup(data);
       if (!confirm(`Restaurar ${data.transactions.length} ${data.transactions.length === 1 ? 'lançamento' : 'lançamentos'}? Os dados atuais serão substituídos.`)) return;
-      await Store.importAll(data); await reload(); toast('Backup restaurado');
+      await Store.importAll(data); await reload(); toast('Backup restaurado'); Stats.ev('backup_restaurado');
     } catch (err) { toast('Arquivo de backup inválido'); }
     e.target.value = '';
   };
@@ -1135,6 +1141,7 @@
       const n = $('#wName').value.trim().slice(0, 30);
       if (n) state.settings.name = n;
       state.settings.onboarded = true;
+      Stats.ev('boas_vindas_concluidas');
       await Store.saveSettings(state.settings); renderHello(); renderSettings();
     }
     sessionStorage.setItem('mgb.welcomed', '1');
@@ -1155,21 +1162,9 @@
     renderSnooze();
     if (sessionStorage.getItem('mgb.welcomed')) dueCheck(); // reabriu na mesma sessão: mantém o lembrete marcado
   });
-  /* ---------------- Contador anônimo de uso ---------------- */
-  (function usage() {
-    if (!/github\.io$/.test(location.hostname)) return; // só no site publicado
-    const today = todayStr();
-    let first = localStorage.getItem('mgb.first'); if (!first) { first = today; localStorage.setItem('mgb.first', first); }
-    const days = Math.round((new Date(today + 'T12:00') - new Date(first + 'T12:00')) / 86400000);
-    const faixa = days === 0 ? 'primeiro-dia' : days <= 7 ? 'voltou-1a-semana' : days <= 30 ? 'voltou-1o-mes' : days <= 90 ? 'usando-1-a-3-meses' : 'usando-mais-de-3-meses';
-    const daily = localStorage.getItem('mgb.lastCount') !== today;
-    // Contador anônimo sem script de terceiros: só uma imagem de 1 pixel, sem acesso aos dados do app
-    const count = (path, title, event) => {
-      const q = 'p=' + encodeURIComponent(path) + '&t=' + encodeURIComponent(title) + (event ? '&e=true' : '') + '&rnd=' + Math.random().toString(36).slice(2, 8);
-      new Image().src = 'https://minhasfinancas.goatcounter.com/count?' + q;
-    };
-    count('beta/abertura', 'Beta: App aberto');
-    if (daily) { count('beta/uso-diario/' + faixa, 'Beta: Aparelho ativo hoje: ' + faixa.replace(/-/g, ' '), true); localStorage.setItem('mgb.lastCount', today); }
-  })();
+  /* ---------------- Privacidade ---------------- */
+  $('#statsOn').checked = Stats.ligado();
+  $('#statsOn').onchange = (e) => { Stats.ligar(e.target.checked); toast(e.target.checked ? 'Estatísticas ligadas' : 'Estatísticas desligadas'); };
+  $$('a.btn').forEach((a) => { if (a.protocol === 'mailto:') a.addEventListener('click', () => Stats.ev('feedback_aberto')); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
 })();

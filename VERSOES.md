@@ -46,3 +46,4 @@ celular e não são afetados.
 | V37    | (este PR) | Estatísticas de uso anônimas no PostHog (app aberto, telas, primeiro lançamento, backup, planilha; sem valores nem textos), opção de desligar em Ajustes > Privacidade, página de Termos de uso e privacidade; oficial e Beta |
 | V38    | (este PR) | Novo nome do app: Gastário (antes Minhas Finanças), no oficial e na Beta. Os dados salvos continuam os mesmos |
 | V39    | (este PR) | Estatísticas registram se a pessoa chegou pelo link do TikTok ou do LinkedIn (utm_source); termos atualizados. Oficial e Beta |
+| V40    | (este PR) | Estatísticas: a edição (oficial, Beta ou outra) e o número da versão passam a ser lidos da pasta e do rodapé, então versões novas entram no PostHog sem ajuste manual |

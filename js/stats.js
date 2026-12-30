@@ -1,0 +1,70 @@
+/*
+ * Estatísticas de uso anônimas (PostHog e GoatCounter).
+ * Só saem os eventos chamados no app, com um código aleatório por aparelho.
+ * Nunca envie valores, descrições, tags, nomes, PIN ou qualquer texto digitado.
+ * Sem script de terceiros: nada de gravação de tela nem captura automática de cliques.
+ * Quem quiser recusa em Ajustes > Privacidade.
+ */
+(function () {
+  const P = 'mg'; // prefixo das chaves no aparelho
+  const KEY = 'phc_zL5Xra8GxAMdAdxK6BUg3zzSFHn3AsBNfvJUZo2GChPL'; // chave pública do projeto (só envia eventos)
+  const URL_PH = 'https://us.i.posthog.com/i/v0/e/';
+  const publicado = /github\.io$/.test(location.hostname); // só conta no site publicado
+  const ls = {
+    get: (k) => { try { return localStorage.getItem(P + '.' + k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(P + '.' + k, v); } catch (e) {} },
+  };
+  const ligado = () => ls.get('stats') !== 'off';
+  const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+  if (!ls.get('first')) ls.set('first', hoje());
+  const dias = Math.round((new Date(hoje() + 'T12:00') - new Date(ls.get('first') + 'T12:00')) / 86400000);
+  const faixa = dias === 0 ? 'primeiro-dia' : dias <= 7 ? 'voltou-1a-semana' : dias <= 30 ? 'voltou-1o-mes' : dias <= 90 ? 'usando-1-a-3-meses' : 'usando-mais-de-3-meses';
+
+  function codigo() {
+    let id = ls.get('aid');
+    if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''); ls.set('aid', id); }
+    return id;
+  }
+  function aparelho() {
+    const ua = navigator.userAgent;
+    const os = /Android/.test(ua) ? 'Android' : /iPad|iPhone|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac OS X' : /Linux/.test(ua) ? 'Linux' : 'Outro';
+    return { $os: os, $device_type: os === 'Android' || os === 'iOS' ? 'Mobile' : 'Desktop' };
+  }
+
+  function ev(nome, extra) {
+    if (!publicado || !ligado()) return;
+    const properties = Object.assign({
+      $process_person_profile: false, // sem perfil de pessoa
+      versao: 'oficial', versao_app: 'V37', dias_de_uso: faixa,
+      instalado: !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true,
+    }, aparelho(), extra || {});
+    try {
+      fetch(URL_PH, { method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: KEY, event: nome, distinct_id: codigo(), properties }) }).catch(() => {});
+    } catch (e) {}
+  }
+
+  // Contador simples (GoatCounter): imagem de 1 pixel
+  function goat(path, title, event) {
+    const q = 'p=' + encodeURIComponent(path) + '&t=' + encodeURIComponent(title) + (event ? '&e=true' : '') + '&rnd=' + Math.random().toString(36).slice(2, 8);
+    new Image().src = 'https://minhasfinancas.goatcounter.com/count?' + q;
+  }
+  function abertura() {
+    if (!publicado || !ligado()) return;
+    ev('app_aberto');
+    goat('abertura', 'App aberto');
+    if (ls.get('lastCount') !== hoje()) {
+      goat('uso-diario/' + faixa, 'Aparelho ativo hoje: ' + faixa.replace(/-/g, ' '), true);
+      ls.set('lastCount', hoje());
+    }
+  }
+
+  window.Stats = {
+    ev,
+    ligado,
+    ligar(on) { ls.set('stats', on ? 'on' : 'off'); },
+  };
+  abertura();
+})();

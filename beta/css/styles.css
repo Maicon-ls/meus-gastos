@@ -842,3 +842,10 @@ body[data-view=settings] main { padding-top: calc(24px + var(--safe-t)); }
 @media (min-width: 1500px) {
   .home-grid { grid-template-columns: 320px minmax(0, 1fr) 350px; grid-template-areas: 'c1 c2 c3'; grid-template-rows: auto; }
 }
+
+/* privacidade e termos */
+.w-legal { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.w-legal a, .g-body a { color: var(--primary-2); }
+.stats-row { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.stats-row input { width: 22px; height: 22px; flex: none; accent-color: var(--primary-2); }
+a.btn.ghost { box-sizing: border-box; text-align: center; text-decoration: none; }

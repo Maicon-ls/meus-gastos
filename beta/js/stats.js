@@ -21,6 +21,12 @@
   const dias = Math.round((new Date(hoje() + 'T12:00') - new Date(ls.get('first') + 'T12:00')) / 86400000);
   const faixa = dias === 0 ? 'primeiro-dia' : dias <= 7 ? 'voltou-1a-semana' : dias <= 30 ? 'voltou-1o-mes' : dias <= 90 ? 'usando-1-a-3-meses' : 'usando-mais-de-3-meses';
 
+  // De onde a pessoa veio: só aceita os valores dos links de divulgação; vale o primeiro
+  const ORIGENS = ['tiktok', 'linkedin'];
+  const utm = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase();
+  if (ORIGENS.includes(utm) && !ls.get('origem')) ls.set('origem', utm);
+  const origem = () => (ORIGENS.includes(ls.get('origem')) ? ls.get('origem') : 'sem-link');
+
   function codigo() {
     let id = ls.get('aid');
     if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''); ls.set('aid', id); }
@@ -36,7 +42,7 @@
     if (!publicado || !ligado()) return;
     const properties = Object.assign({
       $process_person_profile: false, // sem perfil de pessoa
-      versao: 'beta', versao_app: 'V37', dias_de_uso: faixa,
+      versao: 'beta', versao_app: 'V39', dias_de_uso: faixa, origem: origem(),
       instalado: !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true,
     }, aparelho(), extra || {});
     try {
@@ -54,6 +60,11 @@
   function abertura() {
     if (!publicado || !ligado()) return;
     ev('app_aberto');
+    const o = origem();
+    if (o !== 'sem-link' && !ls.get('origemContada')) {
+      goat('beta/origem/' + o, 'Beta: Aparelho que veio do ' + o, true);
+      ls.set('origemContada', '1');
+    }
     goat('beta/abertura', 'Beta: App aberto');
     if (ls.get('lastCount') !== hoje()) {
       goat('beta/uso-diario/' + faixa, 'Beta: Aparelho ativo hoje: ' + faixa.replace(/-/g, ' '), true);

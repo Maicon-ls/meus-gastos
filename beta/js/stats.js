@@ -27,6 +27,13 @@
   if (ORIGENS.includes(utm) && !ls.get('origem')) ls.set('origem', utm);
   const origem = () => (ORIGENS.includes(ls.get('origem')) ? ls.get('origem') : 'sem-link');
 
+  // Edição pela pasta do site (oficial, beta ou outra nova) e número da versão pelo rodapé:
+  // versões novas entram no PostHog sem precisar editar este arquivo.
+  const pasta = location.pathname.split('/')[2] || '';
+  const edicao = pasta && !pasta.includes('.') ? pasta : 'oficial';
+  const rodape = document.querySelector('.version');
+  const versaoApp = ((rodape && rodape.textContent.match(/V\d+/)) || ['sem-versao'])[0];
+
   function codigo() {
     let id = ls.get('aid');
     if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''); ls.set('aid', id); }
@@ -42,7 +49,7 @@
     if (!publicado || !ligado()) return;
     const properties = Object.assign({
       $process_person_profile: false, // sem perfil de pessoa
-      versao: 'beta', versao_app: 'V39', dias_de_uso: faixa, origem: origem(),
+      versao: edicao, versao_app: versaoApp, dias_de_uso: faixa, origem: origem(),
       instalado: !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true,
     }, aparelho(), extra || {});
     try {

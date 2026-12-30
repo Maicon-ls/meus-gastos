@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Minhas Finanças (versão Beta) © 2026 Maicon (github.com/maicon-ls). Todos os direitos reservados. Cópia para teste interno; não redistribuir nem modificar sem autorização do autor.
+  Gastário (versão Beta) © 2026 Maicon (github.com/maicon-ls). Todos os direitos reservados. Cópia para teste interno; não redistribuir nem modificar sem autorização do autor.
 -->
 <html lang="pt-BR">
 <head>
@@ -11,10 +11,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Finanças Beta">
+  <meta name="apple-mobile-web-app-title" content="Gastário Beta">
   <meta name="author" content="Maicon (maicon-ls)">
   <meta name="copyright" content="© 2026 Maicon. Todos os direitos reservados.">
-  <title>Minhas Finanças Beta</title>
+  <title>Gastário Beta: controle de gastos</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -24,7 +24,7 @@
   <!-- Boas-vindas (a cada abertura) -->
   <div id="welcome" class="welcome hidden" role="dialog" aria-label="Boas-vindas">
     <form class="welcome-box" id="welcomeForm" autocomplete="off">
-      <div class="w-logo"><i data-icon="wallet" class=""></i><span>Minhas Finanças <span class="beta-tag">BETA</span></span></div>
+      <div class="w-logo"><i data-icon="wallet" class=""></i><span>Gastário <span class="beta-tag">BETA</span></span></div>
       <h1 id="wTitle">Boas-vindas</h1>
       <p class="w-tag">Anote o que entra e o que sai e veja quanto sobra no mês.</p>
       <p class="w-beta">Versão de teste. Criado por Maicon.</p>
@@ -41,7 +41,7 @@
   <div id="lock" class="lock hidden" role="dialog" aria-label="Desbloquear">
     <div class="lock-box">
       <div class="lock-logo"><i data-icon="wallet" class=""></i></div>
-      <h1>Minhas Finanças</h1>
+      <h1>Gastário</h1>
       <p id="lockMsg">Digite seu PIN</p>
       <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
       <div class="pin-error hidden" id="pinError" role="alert" aria-live="assertive"><i data-icon="circle-alert" class=""></i><span id="pinErrorText">PIN incorreto</span></div>
@@ -52,7 +52,7 @@
 
   <header class="topbar">
     <div class="hello">
-      <div class="appname" id="appName"><i data-icon="wallet" class=""></i> Minhas Finanças <span class="beta-tag">BETA</span></div>
+      <div class="appname" id="appName"><i data-icon="wallet" class=""></i> Gastário <span class="beta-tag">BETA</span></div>
       <h1 id="hello">Olá!</h1>
       <h1 id="viewTitle" class="hidden"></h1>
     </div>
@@ -288,7 +288,7 @@
         <a class="btn" href="mailto:maicon.ls@hotmail.com?subject=Feedback%20-%20Minhas%20Finan%C3%A7as%20Beta"><i data-icon="message-circle" class=""></i> Enviar feedback por e-mail</a>
         <p class="hint fb-mail">Ou escreva para <b>maicon.ls@hotmail.com</b></p>
       </div>
-      <p class="version">Minhas Finanças · <b>Beta</b> (baseada na V37) · 30/12/2026</p>
+      <p class="version">Gastário · <b>Beta</b> (baseada na V38) · 30/12/2026</p>
       <p class="version owner">© 2026 Maicon · Todos os direitos reservados.<br>Versão de teste para uso interno. Não compartilhe fora da equipe sem autorização.</p>
     </section>
   </main>
@@ -296,7 +296,7 @@
   <button class="fab" id="fab" aria-label="Novo lançamento"><i data-icon="plus" class=""></i></button>
 
   <nav class="tabbar">
-    <div class="side-brand"><i data-icon="wallet" class=""></i><span>Minhas Finanças <span class="beta-tag">BETA</span></span></div>
+    <div class="side-brand"><i data-icon="wallet" class=""></i><span>Gastário <span class="beta-tag">BETA</span></span></div>
     <button data-go="home" class="active"><i data-icon="house" class=""></i><span>Início</span></button>
     <button data-go="list"><i data-icon="list" class=""></i><span>Extrato</span></button>
     <button data-go="help"><i data-icon="circle-help" class=""></i><span>Ajuda</span></button>

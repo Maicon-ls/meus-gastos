@@ -1,6 +1,6 @@
 {
-  "name": "Minhas Finanças",
-  "short_name": "Finanças",
+  "name": "Gastário: controle de gastos",
+  "short_name": "Gastário",
   "description": "Controle simples de receitas e despesas",
   "lang": "pt-BR",
   "start_url": "./",

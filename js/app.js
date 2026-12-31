@@ -770,7 +770,7 @@
       let got = null;
       for (const n of [5, 10, 20]) { // o Banco Central às vezes devolve resposta vazia; tenta de novo com outro tamanho
         try {
-          const res = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/${n}?formato=json`, { cache: 'no-store' });
+          const res = await fetch(`https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados/ultimos/${n}?formato=json`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
           if (res.status !== 200) continue;
           const arr = (await res.json()).filter((x) => x && x.valor !== '' && !isNaN(parseFloat(x.valor)) && pdate(x.data) <= new Date().toISOString().slice(0, 10));
           if (arr.length) { got = arr.sort((a, b) => pdate(a.data).localeCompare(pdate(b.data))).pop(); break; }
@@ -960,7 +960,7 @@
     renderList();
   };
   $('#filterTag').onchange = (e) => { state.filter.tag = e.target.value; renderList(); };
-  $('#search').oninput = (e) => { state.filter.q = e.target.value; renderList(); };
+  let buscaT; $('#search').oninput = (e) => { state.filter.q = e.target.value; clearTimeout(buscaT); buscaT = setTimeout(renderList, 150); };
 
   /* ---------------- Tags ---------------- */
   // cores bem diferentes entre si para o gráfico

@@ -655,7 +655,7 @@
     renderList();
   };
   $('#filterTag').onchange = (e) => { state.filter.tag = e.target.value; renderList(); };
-  $('#search').oninput = (e) => { state.filter.q = e.target.value; renderList(); };
+  let buscaT; $('#search').oninput = (e) => { state.filter.q = e.target.value; clearTimeout(buscaT); buscaT = setTimeout(renderList, 150); };
 
   /* ---------------- Tags ---------------- */
   // cores bem diferentes entre si para o gráfico

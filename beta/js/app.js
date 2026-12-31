@@ -1134,10 +1134,12 @@
     $('#wTitle').textContent = (!first && name) ? `Olá, ${name}` : (first ? 'Boas-vindas' : 'Que bom ter você de volta');
     $('#wNameBox').classList.toggle('hidden', !first);
     if (first) $('#wName').value = name;
+    $('#wAcceptBox').classList.toggle('hidden', Stats.aceito()); $('#wAccept').required = !Stats.aceito(); $('#wAccept').checked = false;
     $('#welcome').classList.remove('hidden');
   }
   $('#welcomeForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    Stats.aceitar();
     if (!state.settings.onboarded) {
       const n = $('#wName').value.trim().slice(0, 30);
       if (n) state.settings.name = n;

@@ -14,18 +14,22 @@
     get: (k) => { try { return localStorage.getItem(P + '.' + k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(P + '.' + k, v); } catch (e) {} },
   };
-  const ligado = () => ls.get('stats') !== 'off';
+  const aceito = () => !!ls.get('aceite'); // sem aceite dos termos, nada é enviado nem guardado
+  const ligado = () => aceito() && ls.get('stats') !== 'off';
   const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
-  if (!ls.get('first')) ls.set('first', hoje());
-  const dias = Math.round((new Date(hoje() + 'T12:00') - new Date(ls.get('first') + 'T12:00')) / 86400000);
-  const faixa = dias === 0 ? 'primeiro-dia' : dias <= 7 ? 'voltou-1a-semana' : dias <= 30 ? 'voltou-1o-mes' : dias <= 90 ? 'usando-1-a-3-meses' : 'usando-mais-de-3-meses';
+  let faixa = 'primeiro-dia';
+  function calcFaixa() {
+    if (!ls.get('first')) ls.set('first', hoje());
+    const dias = Math.round((new Date(hoje() + 'T12:00') - new Date(ls.get('first') + 'T12:00')) / 86400000);
+    faixa = dias === 0 ? 'primeiro-dia' : dias <= 7 ? 'voltou-1a-semana' : dias <= 30 ? 'voltou-1o-mes' : dias <= 90 ? 'usando-1-a-3-meses' : 'usando-mais-de-3-meses';
+  }
 
   // De onde a pessoa veio: só aceita os valores dos links de divulgação; vale o primeiro
   const ORIGENS = ['tiktok', 'linkedin'];
   const utm = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase();
-  if (ORIGENS.includes(utm) && !ls.get('origem')) ls.set('origem', utm);
-  const origem = () => (ORIGENS.includes(ls.get('origem')) ? ls.get('origem') : 'sem-link');
+  const origemLink = ORIGENS.includes(utm) ? utm : ''; // só vai para o aparelho depois do aceite
+  const origem = () => (ORIGENS.includes(ls.get('origem')) ? ls.get('origem') : origemLink || 'sem-link');
 
   // Edição pela pasta do site (oficial, beta ou outra nova) e número da versão pelo rodapé:
   // versões novas entram no PostHog sem precisar editar este arquivo.
@@ -65,7 +69,10 @@
     new Image().src = 'https://minhasfinancas.goatcounter.com/count?' + q;
   }
   function abertura() {
-    if (!publicado || !ligado()) return;
+    if (!ligado()) return;
+    calcFaixa();
+    if (origemLink && !ls.get('origem')) ls.set('origem', origemLink);
+    if (!publicado) return;
     ev('app_aberto');
     const o = origem();
     if (o !== 'sem-link' && !ls.get('origemContada')) {
@@ -82,6 +89,8 @@
   window.Stats = {
     ev,
     ligado,
+    aceito,
+    aceitar() { if (aceito()) return; ls.set('aceite', new Date().toISOString() + ' termos 30/12/2026'); abertura(); },
     ligar(on) { ls.set('stats', on ? 'on' : 'off'); },
   };
   abertura();

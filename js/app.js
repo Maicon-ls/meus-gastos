@@ -132,7 +132,7 @@
     const legendRows = state.catSort === 'az' ? rows.slice().sort((a, b) => a.tag.name.localeCompare(b.tag.name, 'pt-BR')) : rows;
     $$('#catSort button').forEach((b) => b.classList.toggle('active', b.dataset.sort === (state.catSort || 'valor')));
     $('#legend').innerHTML = legendRows.length
-      ? legendRows.map((r) => `<li data-tag="${esc(r.tag.id)}"><span class="dot" style="background:${r.tag.color}"></span><span class="name">${esc(r.tag.name)}</span><span class="pct">${Math.round((r.v / tOut) * 100)}%</span><span class="val">${money(r.v)}</span></li>`).join('')
+      ? legendRows.map((r) => `<li data-tag="${esc(r.tag.id)}" tabindex="0" role="button"><span class="dot" style="background:${r.tag.color}"></span><span class="name">${esc(r.tag.name)}</span><span class="pct">${Math.round((r.v / tOut) * 100)}%</span><span class="val">${money(r.v)}</span></li>`).join('')
       : '<li class="empty">Nenhuma despesa neste mês</li>';
 
     const due = outs.filter((t) => !isPaid(t)).sort((a, b) => b.amount - a.amount || a.date.localeCompare(b.date));
@@ -231,7 +231,7 @@
     const tag = tagById(t.tag);
     const sub = [tag.name, t.type === 'despesa' ? PAY[t.payment] : null, t.company, t.third ? 'Usado por ' + t.third : null].filter(Boolean).map(esc).join(' · ');
     const title = esc(t.description || t.company || tag.name);
-    return `<li class="tx" data-id="${t.id}">
+    return `<li class="tx" data-id="${t.id}" tabindex="0" role="button">
       ${icoHtml(t, tag)}
       <div class="info"><div class="t1">${title}${t.inst ? `<span class="badge">${t.inst.n}/${t.inst.of}</span>` : ''}${t.fixed ? '<span class="badge">FIXA</span>' : ''}</div><div class="t2">${sub}</div></div>
       <div class="right"><div class="v ${t.type === 'receita' ? 'in' : t.type === 'investimento' ? 'inv' : 'out'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</div>${t.type === 'despesa' ? `<button type="button" class="paybtn ${isPaid(t) ? 'yes' : 'no'}" data-pay="${t.id}">${isPaid(t) ? icon('check') + ' Pago' : 'A pagar'}</button>` : ''}</div>
@@ -568,6 +568,7 @@
   // tocar fora do formulário não fecha mais (no iPhone, o toque ao escolher uma opção da lista vazava e fechava o formulário)
   $('#fClose').onclick = () => closeForm();
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.form) closeForm(); });
+  document.addEventListener('keydown', (e) => { const el = e.target; if ((e.key === 'Enter' || e.key === ' ') && el.matches && el.matches('li.tx, #legend li[data-tag]')) { e.preventDefault(); el.click(); } });
 
   $('#sheet').addEventListener('submit', async (e) => {
     e.preventDefault();

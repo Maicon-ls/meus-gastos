@@ -577,7 +577,7 @@ input::placeholder { color: #6E7D75; opacity: 1; }
 
 /* ---------- V32: revisão de design (impeccable) ---------- */
 /* foco visível ao usar teclado */
-button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--primary-2); outline-offset: 2px; }
+li.tx:focus-visible, #legend li:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--primary-2); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* topo: Olá só no Início; nas outras abas, o nome da aba; Ajustes com nome */

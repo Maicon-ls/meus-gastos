@@ -550,7 +550,7 @@ input::placeholder { color: #6E7D75; opacity: 1; }
 .due-info { flex: 1; min-width: 0; }
 .due-n { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .due-d { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
-.due-d.today { color: #B7791F; }
+.due-d.today { color: #8A5A12; }
 .due-d.late { color: var(--out); }
 .due-r { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .due-v { font-weight: 800; font-size: 15px; }
@@ -770,7 +770,7 @@ body[data-view=settings] main { padding-top: calc(24px + var(--safe-t)); }
   .lim-bar div { height: 100%; width: 0; border-radius: 10px; background: var(--mid); transition: width .4s, background .3s; }
   .limit-card.warn .lim-bar div { background: #E0A526; }
   .limit-card.over .lim-bar div { background: var(--out); }
-  .limit-card.warn .lim-pct { color: #B7791F; }
+  .limit-card.warn .lim-pct { color: #8A5A12; }
   .limit-card.over .lim-pct { color: var(--out); }
   .lim-msg { margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
   .limit-card.warn .lim-msg { color: #8A5A0B; }

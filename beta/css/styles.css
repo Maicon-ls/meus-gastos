@@ -841,6 +841,9 @@ body[data-view=settings] main { padding-top: calc(24px + var(--safe-t)); }
 /* privacidade e termos */
 .w-legal { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .w-legal a, .g-body a { color: var(--primary-2); }
+.w-accept { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; }
+.w-accept input { width: 22px; height: 22px; flex: none; accent-color: var(--primary-2); }
+.w-accept a { color: var(--primary-2); font-weight: 700; }
 .stats-row { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
 .stats-row input { width: 22px; height: 22px; flex: none; accent-color: var(--primary-2); }
 a.btn.ghost { box-sizing: border-box; text-align: center; text-decoration: none; }

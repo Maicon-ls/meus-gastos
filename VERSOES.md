@@ -47,3 +47,4 @@ celular e não são afetados.
 | V38    | (este PR) | Novo nome do app: Gastário (antes Minhas Finanças), no oficial e na Beta. Os dados salvos continuam os mesmos |
 | V39    | (este PR) | Estatísticas registram se a pessoa chegou pelo link do TikTok ou do LinkedIn (utm_source); termos atualizados. Oficial e Beta |
 | V40    | (este PR) | Estatísticas: a edição (oficial, Beta ou outra) e o número da versão passam a ser lidos da pasta e do rodapé, então versões novas entram no PostHog sem ajuste manual |
+| V41    | (este PR) | Requisitos jurídicos e de desempenho sem mudar o design: termos com quem recebe dados, prazo de guarda, crianças, IA e cobrança; referrer desligado; busca com atraso de 150 ms (debounce); tempo limite de 10 s nas taxas do Banco Central; CSS sem uso removido (.cp-txt e .more-btn). Oficial e Beta |

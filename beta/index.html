@@ -31,7 +31,7 @@
       <p class="w-beta">Versão de teste. Criado por Maicon.</p>
       <div id="wNameBox" class="hidden">
         <label for="wName">Como quer que a gente te chame?</label>
-        <input id="wName" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
+        <input id="wName" aria-label="Seu nome" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
       </div>
       <button type="submit" class="btn">Avançar</button>
       <p class="w-legal">O app conta o uso sem pedir nome e sem ver seus gastos. <a href="termos.html">Termos e privacidade</a></p>
@@ -149,7 +149,7 @@
     <!-- LANÇAMENTOS -->
     <section id="view-list" class="view">
       <div class="filters">
-        <input type="search" id="search" placeholder="Buscar descrição ou empresa">
+        <input type="search" id="search" aria-label="Buscar lançamentos" placeholder="Buscar descrição ou empresa">
         <div class="chips scroll" id="filterType">
           <button class="chip active" data-v="">Todos</button>
           <button class="chip" data-v="receita">Entradas</button>
@@ -222,7 +222,7 @@
         <h2>Seu nome</h2>
         <p class="hint">Aparece na saudação do início.</p>
         <div class="add-tag two">
-          <input id="userName" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
+          <input id="userName" aria-label="Seu nome" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
           <button class="btn small" id="saveName">Salvar</button>
         </div>
       </div>
@@ -237,7 +237,7 @@
         <h3>Investimentos</h3>
         <ul class="tag-edit" id="tagsInvest"></ul>
         <div class="add-tag">
-          <input id="newTagName" placeholder="Nova tag (ex.: Pet)" maxlength="24">
+          <input id="newTagName" aria-label="Nome da nova tag" placeholder="Nova tag (ex.: Pet)" maxlength="24">
           <select id="newTagType"><option value="despesa">Despesa</option><option value="receita">Receita</option><option value="investimento">Investimento</option></select>
           <button class="btn small" id="addTag">Adicionar</button>
         </div>
@@ -289,7 +289,7 @@
         <a class="btn" href="mailto:maicon.ls@hotmail.com?subject=Feedback%20-%20Minhas%20Finan%C3%A7as%20Beta"><i data-icon="message-circle" class=""></i> Enviar feedback por e-mail</a>
         <p class="hint fb-mail">Ou escreva para <b>maicon.ls@hotmail.com</b></p>
       </div>
-      <p class="version">Gastário · <b>Beta</b> (baseada na V41) · 30/12/2026</p>
+      <p class="version">Gastário · <b>Beta</b> (baseada na V42) · 30/12/2026</p>
       <p class="version owner">© 2026 Maicon · Todos os direitos reservados.<br>Versão de teste para uso interno. Não compartilhe fora da equipe sem autorização.</p>
     </section>
   </main>
@@ -316,10 +316,10 @@
     </div>
     <label class="amount">
       <span>R$</span>
-      <input id="fAmount" inputmode="numeric" placeholder="0,00" required>
+      <input id="fAmount" aria-label="Valor" inputmode="numeric" placeholder="0,00" required>
     </label>
     <div class="desc-row">
-      <input id="fDesc" placeholder="Descrição (ex.: Remédio)" maxlength="60">
+      <input id="fDesc" aria-label="Descrição" placeholder="Descrição (ex.: Remédio)" maxlength="60">
     </div>
     <div class="row-fields two">
       <label class="pick"><span>Tag</span>
@@ -335,25 +335,25 @@
       </label>
     </div>
     <div class="newtag hidden" id="newTagBox">
-      <input id="fNewTag" placeholder="Nome da nova tag" maxlength="24">
+      <input id="fNewTag" aria-label="Nome da nova tag" placeholder="Nome da nova tag" maxlength="24">
       <button type="button" class="btn small" id="fNewTagOk">Criar</button>
       <button type="button" class="btn small ghost" id="fNewTagCancel" aria-label="Cancelar"><i data-icon="x" class=""></i></button>
     </div>
     <div class="row-fields">
-      <input id="fCompany" placeholder="Empresa" maxlength="40" list="companies">
-      <input id="fDate" type="date" required>
+      <input id="fCompany" aria-label="Empresa" placeholder="Empresa" maxlength="40" list="companies">
+      <input id="fDate" aria-label="Data" type="date" required>
     </div>
     <datalist id="companies"></datalist>
     <div class="inst" id="instBox">
       <label for="fInst">Parcelas</label>
       <div class="stepper">
         <button type="button" id="instMinus" aria-label="Menos parcelas">−</button>
-        <input id="fInst" type="number" inputmode="numeric" min="1" max="48" value="1">
+        <input id="fInst" aria-label="Número de parcelas" type="number" inputmode="numeric" min="1" max="48" value="1">
         <button type="button" id="instPlus" aria-label="Mais parcelas">+</button>
       </div>
       <div class="inst-hint" id="instHint">À vista</div>
     </div>
-    <input id="fThird" class="hidden" placeholder="Quem usou o cartão? (opcional)" maxlength="40">
+    <input id="fThird" aria-label="Quem usou o cartão" class="hidden" placeholder="Quem usou o cartão? (opcional)" maxlength="40">
     <label class="toggle" id="paidBox"><input type="checkbox" id="fPaid"><span>Já está pago</span></label>
     <label class="toggle"><input type="checkbox" id="fFixed"><span id="fixedLabel">Despesa fixa (repete todo mês)</span></label>
     <div class="sheet-actions">
